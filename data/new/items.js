@@ -1,0 +1,160 @@
+// Everything that stands, hangs or is built into the new house. One entry per piece, so each can be moved, swapped, recoloured or removed.
+//   floor: 'P' ground or 'N' upper (heights are measured from that floor)   move: [dx, dy, dz] shifts a piece   hidden: true takes it out
+//   model: a piece from models.json, at [x, y, height], turn in degrees     swap: { olive: 'rust' } changes a finish of one piece
+//   build: boxes and simple shapes in house metres     solid: false lets you walk through it
+// After a change: npm run new
+const box = (mat, x0, y0, z0, x1, y1, z1, o = {}) => ({ t: 'box', mat, a: [x0, y0, z0], b: [x1, y1, z1], ...o });
+const slab = (mat, poly, z0, z1, o = {}) => ({ t: 'prism', mat, poly, z0, z1, ...o });
+const bar = (mat, a, b, w = 0.03, h = w) => ({ t: 'bar', mat, a, b, w, h });
+const cyl = (mat, x, y, z0, z1, r, r1 = r) => ({ t: 'cyl', mat, at: [x, y], z0, z1, r, r1 });
+const ball = (mat, x, y, z, r) => ({ t: 'ball', mat, at: [x, y, z], r });
+const pillow = (mat, x, y, z, w, h, d, lean = 0, turn = 0) => ({ t: 'pillow', mat, at: [x, y, z], size: [w, h, d], lean, turn });
+/** flat shape standing against a wall: outline [x, height] around the middle, layers [distance from the wall, scale] towards the room (-y) */
+const plate = (mat, x, y, z, outline, layers, o = {}) => ({ t: 'plate', mat, at: [x, y, z], outline, layers, ...o });
+const picture = (art, x0, x1, z0, z1, y, frame = 'walnut') => [box(frame, x0, y, z0, x1, y + 0.03, z1, { bevel: 0.003 }), box('linenwhite', x0 + 0.025, y + 0.026, z0 + 0.025, x1 - 0.025, y + 0.032, z1 - 0.025, { bevel: 0 }), box(art, x0 + 0.075, y + 0.03, z0 + 0.075, x1 - 0.075, y + 0.034, z1 - 0.075, { bevel: 0 })];
+/** A cupboard with n doors (rows high) on its front side: 'x+', 'x-', 'y+' or 'y-'. open: height where the inside stops, to leave room for a sink. */
+const cupboard = (mat, [x0, y0, z0, x1, y1, z1], front, n = 1, rows = 1, o = {}) => {
+  const ax = front[0] === 'x' ? 0 : 1, s = front[1] === '+' ? 1 : -1, t = 0.02, g = 0.0018, a = [x0, y0], b = [x1, y1], out = [], c0 = [...a], c1 = [...b];
+  if (s > 0) c1[ax] -= t; else c0[ax] += t;
+  out.push(box('gap', c0[0] + (ax ? 0.004 : 0), c0[1] + (ax ? 0 : 0.004), z0 + 0.004, c1[0] - (ax ? 0.004 : 0), c1[1] - (ax ? 0 : 0.004), (o.open ?? z1) - 0.004, { bevel: 0 }));
+  const k = 1 - ax, L = b[k] - a[k], side = 0.018, put = (p, q, zz0, zz1, d0, d1, opt) => { const A = [0, 0], B = [0, 0]; A[k] = p; B[k] = q; A[ax] = d0; B[ax] = d1; out.push(box(mat, A[0], A[1], zz0, B[0], B[1], zz1, opt)); };
+  const fr = s > 0 ? [b[ax] - t + 0.001, b[ax]] : [a[ax], a[ax] + t - 0.001];
+  put(a[k], a[k] + side, z0, z1, c0[ax], c1[ax]); put(b[k] - side, b[k], z0, z1, c0[ax], c1[ax]); if (!o.open) put(a[k], b[k], z1 - side, z1, c0[ax], c1[ax]); if (z0 > 0.2) put(a[k], b[k], z0, z0 + side, c0[ax], c1[ax]);
+  for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) put(a[k] + (L * i) / n + g, a[k] + (L * (i + 1)) / n - g, z0 + ((z1 - z0) * j) / rows + g, z0 + ((z1 - z0) * (j + 1)) / rows - g, fr[0], fr[1], { grain: o.grain ?? 'z', bevel: 0.0025 });
+  return out;
+};
+const arc = (cx, cy, r, a0, a1, n = 9) => Array.from({ length: n + 1 }, (_, i) => { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+const chair = (n, x, y, turn) => ({ id: `chair-${n}`, name: 'Dining chair', floor: 'P', model: 'chair', at: [x, y, 0], turn });
+const lamp = (n, x) => ({ id: `pendant-${n}`, name: 'Pendant lamp', floor: 'P', solid: false, model: 'pendant', at: [x, 1.305, 1.602], build: [cyl('black', x, 1.305, 2.25, 2.43, 0.003), cyl('black', x, 1.305, 2.425, 2.445, 0.05), { ...cyl('bulb', x, 1.305, 1.597, 1.601, 0.036), light: 'pendant' }] });
+/** Resonator guitar with a full metal body, hanging on the wall. x: middle, y: wall, z: lower end. */
+const resonator = (x, y, z) => {
+  const K = [[0, 0], [0.055, 0.001], [0.115, 0.019], [0.158, 0.072], [0.1725, 0.135], [0.161, 0.195], [0.129, 0.25], [0.1175, 0.285], [0.121, 0.325], [0.132, 0.37], [0.126, 0.415], [0.096, 0.451], [0.05, 0.467], [0, 0.47]], half = [];
+  for (let i = 0; i + 1 < K.length; i++) { const P = [K[i - 1] ?? [-K[1][0], K[1][1]], K[i], K[i + 1], K[i + 2] ?? [-K[i][0], K[i][1]]]; for (let k = 0; k < 4; k++) { const t = k / 4; half.push([0, 1].map((c) => 0.5 * (2 * P[1][c] + (P[2][c] - P[0][c]) * t + (2 * P[0][c] - 5 * P[1][c] + 4 * P[2][c] - P[3][c]) * t * t + (3 * P[1][c] - P[0][c] - 3 * P[2][c] + P[3][c]) * t ** 3))); } }
+  const body = [...half, [0, 0.47], ...half.slice(1).reverse().map(([a, b]) => [-a, b])].map(([a, b]) => [a, b - 0.2]), round = (r, n = 40) => Array.from({ length: n }, (_, i) => [r * Math.cos((i / n) * 6.28318), r * Math.sin((i / n) * 6.28318)]);
+  const quad = (w0, w1, h) => [[-w0, 0], [w0, 0], [w1, h], [-w1, h]], F = 0.112, at = (u, w) => [x + u, y, z + w], P = (mat, u, w, o, l, opt) => plate(mat, ...at(u, w), o, l, opt), line = (mat, u0, w0, u1, w1, d, t, h = t) => bar(mat, [x + u0, y - d, z + w0], [x + u1, y - d, z + w1], t, h), cone = 0.148, nut = 0.785, bridge = 0.155;
+  const holes = []; for (let g = 0; g < 9; g++) for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (Math.abs(i) + Math.abs(j) < 3) { const a = (g / 9) * 6.28318 + 1.5708 + (i * 0.0105) / 0.083, r = 0.083 + j * 0.0105; holes.push(P('gap', r * Math.cos(a), cone + r * Math.sin(a), round(0.0036, 8), [[F + 0.0055, 1], [F + 0.0062, 1]])); }
+  const frets = Array.from({ length: 18 }, (_, i) => nut - 0.63 * (1 - 2 ** (-(i + 1) / 12)));
+  return [
+    P('nickel', 0, 0.2, body, [[0.024, 0.975], [0.028, 1], [F - 0.004, 1], [F, 0.975]], { fine: 0.045 }), P('nickel', 0, 0.2, body, [[0.03, 1.012], [0.034, 1.012]]), P('nickel', 0, 0.2, body, [[F - 0.01, 1.012], [F - 0.006, 1.012]]),
+    // cover over the cone, with its groups of holes, the bridge cover and the tailpiece
+    P('nickel', 0, cone, round(0.121), [[F - 0.001, 1], [F + 0.003, 0.99], [F + 0.0045, 0.93], [F + 0.005, 0.4]], { fine: 0.05 }), P('nickel', 0, cone, round(0.05), [[F + 0.004, 1], [F + 0.009, 0.93], [F + 0.011, 0.7]]), ...holes,
+    line('nickel', -0.045, bridge, 0.045, bridge, F + 0.018, 0.012, 0.014), line('ebony', -0.03, bridge + 0.012, 0.03, bridge + 0.012, F + 0.014, 0.006, 0.01), P('nickel', 0, 0.004, quad(0.012, 0.03, 0.045), [[F, 1], [F + 0.006, 0.96]]),
+    // sound holes in the upper body
+    ...[-1, 1].flatMap((s) => [P('nickel', s * 0.077, 0.352, round(0.031), [[F - 0.001, 1], [F + 0.002, 0.95]]), P('gap', s * 0.077, 0.352, round(0.026), [[F + 0.001, 1], [F + 0.0025, 1]]), ...[-2, -1, 0, 1, 2].flatMap((i) => { const h = Math.sqrt(0.026 ** 2 - (i * 0.0088) ** 2); return [line('nickel', s * 0.077 + i * 0.0088, 0.352 - h, s * 0.077 + i * 0.0088, 0.352 + h, F + 0.003, 0.002), line('nickel', s * 0.077 - h, 0.352 + i * 0.0088, s * 0.077 + h, 0.352 + i * 0.0088, F + 0.003, 0.002)]; })]),
+    // neck, frets, strings
+    P('piano', 0, 0.46, quad(0.026, 0.0225, nut - 0.46), [[F - 0.026, 0.45], [F - 0.018, 0.85], [F - 0.002, 1], [F + 0.004, 1]]), P('ebony', 0, 0.335, quad(0.028, 0.0225, nut - 0.335), [[F + 0.002, 1], [F + 0.009, 1]]),
+    ...frets.map((w) => { const h = 0.028 - (0.0055 * (w - 0.335)) / (nut - 0.335); return line('nickel', -h, w, h, w, F + 0.0095, 0.002, 0.002); }), ...[5, 7, 9, 12].map((n) => P('keys', 0, (frets[n - 1] + frets[n - 2]) / 2, round(0.0032, 10), [[F + 0.008, 1], [F + 0.0096, 1]])), line('keys', -0.0225, nut, 0.0225, nut, F + 0.009, 0.005, 0.008),
+    ...[-2.5, -1.5, -0.5, 0.5, 1.5, 2.5].flatMap((i) => [line('nickel', i * 0.0098, bridge + 0.012, i * 0.0072, nut, F + 0.016, 0.0013), line('nickel', i * 0.0085, 0.045, i * 0.0098, bridge + 0.012, F + 0.013, 0.0013)]),
+    // slotted head with tuners, and the hook it hangs on
+    P('piano', 0, nut, [[-0.024, 0], [0.024, 0], [0.034, 0.03], [0.036, 0.165], [0.02, 0.172], [0, 0.168], [-0.02, 0.172], [-0.036, 0.165], [-0.034, 0.03]], [[F - 0.018, 0.97], [F - 0.015, 1], [F + 0.002, 1]]),
+    ...[-1, 1].flatMap((s) => [line('gap', s * 0.0155, nut + 0.035, s * 0.0155, nut + 0.15, F + 0.002, 0.002, 0.011), ...[0.055, 0.092, 0.129].flatMap((w) => [line('keys', s * 0.0095, nut + w, s * 0.0215, nut + w, F + 0.002, 0.007), line('nickel', s * 0.035, nut + w, s * 0.05, nut + w, F - 0.007, 0.005), P('keys', s * 0.056, nut + w, round(0.0085, 14), [[F - 0.011, 0.8], [F - 0.009, 1], [F - 0.005, 1], [F - 0.003, 0.8]])])]),
+    P('walnut', 0, nut + 0.015, round(0.03, 24), [[0, 1], [0.014, 1], [0.018, 0.9]]), ...[-1, 1].map((s) => bar('black', [x + s * 0.027, y - 0.01, z + nut - 0.008], [x + s * 0.027, y - F - 0.012, z + nut - 0.004], 0.008)),
+  ];
+};
+const nightstand = (n, x) => ({ id: `nightstand-${n}`, name: 'Nightstand', floor: 'N', model: 'nightstand', at: [x, 0.262, 0], build: [cyl('black', x, 0.2, 0.655, 0.67, 0.055), cyl('black', x, 0.2, 0.67, 0.74, 0.008), ball('globe', x, 0.2, 0.80, 0.075)] });
+const spots = (id, floor, z, list) => ({ id, name: 'Ceiling spots', floor, solid: false, build: list.flatMap(([x, y]) => [cyl('black', x, y, z - 0.012, z, 0.05), cyl('bulb', x, y, z - 0.0145, z - 0.0125, 0.035)]) });
+const tvShape = [[0.0, 3.86], [0.0, 3.43], [3.38, 3.43], ...arc(3.38, 3.83, 0.4, -90, 0), [3.78, 3.9], [3.46, 3.894], [2.2731, 3.8782], [1.786, 3.858]];
+const wardrobe = [[4.62, 9.42], [3.2, 9.42], [3.2, 9.2], ...arc(3.45, 9.2, 0.25, 180, 270), ...arc(4.37, 9.2, 0.25, 270, 360)];
+
+export const items = [
+  // ---- living and dining room
+  { id: 'sofa', name: 'Modular sofa', floor: 'P', model: 'sofa', at: [1.79, 1.102, 0], grain: 'y' },
+  { id: 'cushions', name: 'Sofa cushions', floor: 'P', solid: false, build: [0.86, 1.79, 2.72].flatMap((x, i) => [pillow('olive', x, 0.53, 0.415, 0.84, 0.48, 0.20, 16, [-2, 1, 3][i]), pillow('olive', x + [0.02, -0.06, 0.04][i], 0.755, 0.412, 0.50, 0.30, 0.15, 24, [5, -7, 4][i])]) },
+  { id: 'sofa-ledge', name: 'Shelf behind the sofa', floor: 'P', build: cupboard('walnut', [0.03, 0, 0, 3.235, 0.345, 0.58], 'y+', 4) },
+  { id: 'slat-divider', name: 'Slat divider', floor: 'P', build: [0.09, 0.19, 0.29, 0.39].map((y) => box('walnut', 3.24, y, 0, 3.29, y + 0.05, 2.445, { grain: 'z' })) },
+  { id: 'beam', name: 'Ceiling beam', floor: 'P', build: [box('paint', 2.12, 0, 2.23, 2.29, 3.88, 2.46, { bevel: 0 }), box('paint', 2.12, 0, 0, 2.29, 0.31, 2.24, { bevel: 0 })] },
+  { id: 'tv-cabinet', name: 'TV wall cabinet', floor: 'P', build: [slab('walnut', tvShape, 0.0, 0.41, { grain: 'h' }), slab('walnut', tvShape, 1.66, 2.446, { grain: 'z' }), box('walnut', 0.0, 3.82, 0.41, 3.46, 3.9, 1.66, { bevel: 0, grain: 'x' }), box('strip', 0.1, 3.795, 1.652, 3.4, 3.81, 1.66, { bevel: 0 })] },
+  { id: 'tv', name: 'TV', floor: 'P', model: 'tv', at: [1.62, 3.68, 0.529] },
+  { id: 'curtains', name: 'Curtains', floor: 'P', solid: false, model: 'curtains', at: [0.16, 1.92, 0.012] },
+  { id: 'table', name: 'Dining table 200 × 100', floor: 'P', build: [box('walnut', 4.42, 0.81, 0.81, 6.42, 1.81, 0.852, { grain: 'x', bevel: 0.006 }), ...[4.66, 6.18].flatMap((x) => [bar('black', [x, 0.98, 0], [x, 1.1, 0.81], 0.045), bar('black', [x, 1.64, 0], [x, 1.52, 0.81], 0.045), bar('black', [x, 1.09, 0.78], [x, 1.53, 0.78], 0.045)]), bar('black', [4.66, 1.31, 0.78], [6.18, 1.31, 0.78], 0.04)] },
+  chair(1, 4.8, 1.88, 3), chair(2, 5.45, 1.86, -4), chair(3, 6.08, 1.89, 2), chair(4, 4.79, 0.76, 178), chair(5, 5.41, 0.78, 185), chair(6, 6.07, 0.75, 177),
+  { id: 'vase', name: 'Vase with dried flowers', floor: 'P', solid: false, model: 'vase', at: [5.4, 1.33, 0.852] },
+  lamp(1, 4.92), lamp(2, 5.42), lamp(3, 5.92),
+  { id: 'floorlamp-1', name: 'Globe floor lamp', floor: 'P', model: 'floorlamp', at: [7.2, 0.26, 0] },
+  { id: 'floorlamp-2', name: 'Globe floor lamp', floor: 'P', model: 'floorlamp', at: [6.56, 5.02, 0] },
+  { id: 'stove', name: 'Wood stove', floor: 'P', model: 'stove', at: [7.225, 3.52, 0.456], build: [box('brick', 6.96, 3.17, 0, 7.45, 3.935, 0.42, { bevel: 0 }), box('iron', 6.94, 3.15, 0.42, 7.45, 3.935, 0.456, { grain: 'y' }), cyl('iron', 7.262, 3.518, 2.38, 2.446, 0.09), cyl('iron', 7.262, 3.518, 2.425, 2.445, 0.125)] },
+  { id: 'plant', name: 'Monstera', floor: 'P', model: 'plant', at: [6.98, 4.86, 0] },
+  { id: 'piano', name: 'Upright piano', floor: 'P', model: 'piano', at: [5.62, 4.905, 0], grain: 'x' },
+  { id: 'pictures', name: 'Pictures by the table', floor: 'P', solid: false, build: [...picture('art1', 4.87, 6.11, 1.44, 2.18, 0), ...picture('art3', 5.03, 5.55, 0.92, 1.36, 0), ...picture('art2', 5.72, 6.06, 0.92, 1.36, 0)] },
+  { id: 'picture-piano', name: 'Picture above the piano', floor: 'P', solid: false, build: [box('walnut', 4.96, 5.192, 1.2, 5.88, 5.228, 2.14, { bevel: 0.003 }), box('art1', 5.0, 5.189, 1.24, 5.84, 5.194, 2.1, { bevel: 0 })] },
+  { id: 'guitar', name: 'Resonator parlor guitar', floor: 'P', solid: false, build: resonator(6.18, 5.231, 1.2) },
+  spots('spots-living', 'P', 2.445, [[1.1, 2.35], [3.1, 2.35], [3.1, 0.75], [4.35, 3.2], [5.6, 3.2], [4.35, 4.6], [6.6, 2.4]]),
+  // ---- kitchen
+  { id: 'kitchen-west', name: 'Kitchen units by the window', floor: 'P', build: cupboard('walnut', [-0.03, 4.55, 0.0, 0.62, 6.76, 0.775], 'x+', 4, 1, { open: 0.6 }) },
+  { id: 'kitchen-north', name: 'Kitchen units', floor: 'P', build: cupboard('walnut', [-0.04, 6.78, 0.0, 2.34, 7.395, 0.775], 'y-', 4) },
+  { id: 'kitchen-south', name: 'Kitchen units by the stove', floor: 'P', build: cupboard('walnut', [-0.02, 4.03, 0.0, 1.76, 4.53, 0.775], 'y+', 3) },
+  { id: 'worktop', name: 'White quartz worktop', floor: 'P', build: [box('quartz', -0.03, 4.03, 0.775, 1.77, 4.55, 0.812, { bevel: 0.002 }), box('quartz', -0.03, 4.55, 0.775, 0.64, 5.36, 0.812, { bevel: 0 }), box('quartz', -0.03, 5.82, 0.775, 0.64, 6.76, 0.812, { bevel: 0 }), box('quartz', -0.03, 5.36, 0.775, 0.12, 5.82, 0.812, { bevel: 0 }), box('quartz', 0.52, 5.36, 0.775, 0.64, 5.82, 0.812, { bevel: 0 }), box('quartz', -0.04, 6.76, 0.775, 2.34, 7.395, 0.812, { bevel: 0.002 }), box('quartz', -0.03, 4.86, 0.812, -0.012, 6.57, 0.985, { bevel: 0 })] },
+  { id: 'sink', name: 'Black sink and tap', floor: 'P', model: 'sinktap', at: [0.092, 5.59, 0.812], solid: false, build: [box('black', 0.12, 5.36, 0.62, 0.52, 5.82, 0.63, { bevel: 0 }), box('black', 0.11, 5.35, 0.62, 0.125, 5.83, 0.813, { bevel: 0 }), box('black', 0.515, 5.35, 0.62, 0.53, 5.83, 0.813, { bevel: 0 }), box('black', 0.12, 5.35, 0.62, 0.52, 5.365, 0.813, { bevel: 0 }), box('black', 0.12, 5.815, 0.62, 0.52, 5.83, 0.813, { bevel: 0 })] },
+  { id: 'kitchen-tall', name: 'Tall kitchen units', floor: 'P', build: cupboard('walnut', [2.34, 6.78, 0, 3.495, 7.395, 2.445], 'y-', 2) },
+  { id: 'kitchen-upper', name: 'Kitchen wall units', floor: 'P', build: [...cupboard('walnut', [-0.04, 6.95, 1.59, 2.34, 7.395, 2.445], 'y-', 4), box('strip', 0.05, 7.3, 1.584, 2.3, 7.315, 1.591, { bevel: 0 })] },
+  { id: 'kitchen-shelf', name: 'Walnut shelf', floor: 'P', build: [box('walnut', -0.02, 4.03, 1.52, 1.76, 4.28, 1.59, { grain: 'x' }), box('strip', 0.05, 4.05, 1.514, 1.7, 4.065, 1.521, { bevel: 0 })] },
+  { id: 'crockery', name: 'Bowls and jars', floor: 'P', solid: false, build: [cyl('ceramic', 0.32, 4.15, 1.59, 1.65, 0.045, 0.08), cyl('ceramic', 0.55, 4.15, 1.59, 1.72, 0.05), cyl('vase', 0.7, 4.16, 1.59, 1.81, 0.045, 0.03), cyl('pot', 1.02, 4.15, 1.59, 1.70, 0.06), cyl('ceramic', 1.35, 4.15, 1.59, 1.61, 0.1), cyl('ceramic', 1.35, 4.15, 1.61, 1.63, 0.1), box('walnut', 0.8, 7.33, 0.812, 1.16, 7.36, 1.06, { grain: 'z' }), cyl('pot', 1.4, 7.2, 0.812, 0.98, 0.06), cyl('vase', 1.56, 7.22, 0.812, 0.95, 0.05)] },
+  { id: 'tiled-stove', name: 'Tiled stove', floor: 'P', build: [box('stovetile', 1.77, 4.33, 0, 2.55, 5.13, 0.58, { bevel: 0.008 }), box('stovetile', 2.55, 4.35, 0, 3.30, 5.12, 1.56, { bevel: 0.008 }), box('iron', 2.72, 5.115, 0.72, 3.13, 5.14, 1.08), box('fireglass', 2.77, 5.138, 0.77, 3.08, 5.143, 1.03, { bevel: 0 }), box('iron', 2.72, 5.115, 0.3, 3.13, 5.135, 0.5), bar('iron', [2.8, 5.165, 1.055], [3.05, 5.165, 1.055], 0.012)] },
+  spots('spots-kitchen', 'P', 2.445, [[1.3, 5.7], [2.9, 5.9], [1.3, 6.5]]),
+  // ---- hall
+  { id: 'shoe-cabinet', name: 'Shallow hall cabinet', floor: 'P', build: cupboard('walnut', [1.86, 9.19, 0, 3.195, 9.41, 1.9], 'y-', 3) },
+  { id: 'wardrobe', name: 'Rounded wardrobe', floor: 'P', build: [slab('walnut', wardrobe, 0, 2.446, { grain: 'z' }), box('gap', 3.905, 8.9485, 0.0, 3.909, 8.96, 2.446, { bevel: 0 }), box('black', 3.58, 8.94, 0.35, 3.895, 8.951, 2.05, { bevel: 0 }), box('black', 3.919, 8.94, 0.35, 4.24, 8.951, 2.05, { bevel: 0 })] },
+  { id: 'wardrobe-mirror', name: 'Wardrobe mirror', floor: 'P', solid: false, mirror: { at: [3.7375, 8.9385, 1.2], face: 'y-', w: 0.3, h: 1.685 } },
+  { id: 'wardrobe-mirror-2', name: 'Wardrobe mirror', floor: 'P', solid: false, mirror: { at: [4.0795, 8.9385, 1.2], face: 'y-', w: 0.306, h: 1.685 } },
+  spots('spots-hall', 'P', 2.445, [[2.6, 8.4], [4.35, 8.4], [6.1, 8.45], [4.25, 6.7], [4.25, 5.3]]),
+  // ---- separate WC
+  { id: 'wc-box', name: 'Cistern box', floor: 'P', build: [box('cement', 6.755, 9.65, 0, 6.9, 10.785, 0.8, { bevel: 0 }), box('walnut', 6.745, 9.65, 0.8, 6.9, 10.785, 0.825, { grain: 'y' })] },
+  { id: 'wc', name: 'Wall-hung toilet', floor: 'P', model: 'toilet', at: [6.487, 10.196, 0.072] },
+  { id: 'wc-flush', name: 'Flush plate', floor: 'P', solid: false, model: 'flush', at: [6.753, 10.196, 0.6] },
+  { id: 'wc-paper', name: 'Paper holder', floor: 'P', solid: false, model: 'paper', at: [6.42, 10.712, 0.72] },
+  { id: 'wc-cabinet', name: 'Washbasin cabinet', floor: 'P', build: cupboard('walnut', [4.715, 10.34, 0.44, 5.5, 10.785, 0.742], 'y-', 1) },
+  { id: 'wc-basin', name: 'Washbasin and tap', floor: 'P', model: 'basin', at: [5.1, 10.555, 0.484], solid: false },
+  { id: 'wc-mirror', name: 'Oval mirror', floor: 'P', solid: false, model: 'mirror', at: [5.1, 10.768, 1.13], mirror: { at: [5.1, 10.758, 1.5565], face: 'y-', w: 0.485, h: 0.815, round: 0.22 } },
+  spots('spots-wc', 'P', 2.445, [[5.15, 10.2], [6.3, 10.2]]),
+  // ---- bathroom
+  { id: 'tub', name: 'Bathtub', floor: 'P', model: 'tub', at: [5.09, 11.95, 0.119], build: [box('cement', 5.44, 10.96, 0, 5.49, 12.8, 0.505, { bevel: 0.002 }), box('cement', 4.725, 10.955, 0, 5.44, 11.1, 0.505, { bevel: 0.002 })] },
+  { id: 'shower', name: 'Shower', floor: 'P', solid: false, model: 'shower', at: [6.3, 12.494, 0.368] },
+  { id: 'shower-wall', name: 'Shower wall', floor: 'P', build: [box('cement', 6.17, 11.38, 0, 6.885, 11.44, 2.446, { bevel: 0.002 })] },
+  { id: 'radiator', name: 'Towel radiator', floor: 'P', solid: false, model: 'radiator', at: [6.845, 11.165, 1.271] },
+  { id: 'bath-door', name: 'Sliding glass door', floor: 'P', solid: false, build: [bar('black', [5.2, 10.755, 2.12], [6.9, 10.755, 2.12], 0.025, 0.035), bar('black', [6.06, 10.752, 0.85], [6.06, 10.752, 1.15], 0.014)], glass: [[6.0, 10.768, 0.02, 6.74, 10.776, 2.1]] },
+  spots('spots-bath', 'P', 2.445, [[5.7, 11.7], [6.4, 12.1]]),
+  // ---- upstairs hall
+  { id: 'hall-wardrobe', name: 'Walnut hall wardrobes', floor: 'N', build: cupboard('walnut', [5.115, 2.99, 0, 5.6, 5.285, 2.421], 'x-', 4) },
+  spots('spots-up', 'N', 2.421, [[4.35, 6.8], [4.35, 5.2], [4.3, 3.6]]),
+  // ---- bedroom
+  { id: 'bed', name: 'Double bed', floor: 'N', model: 'bed', at: [6.08, 1.115, 0], grain: 'y' },
+  nightstand(1, 4.86), nightstand(2, 7.235),
+  { id: 'headboard', name: 'Walnut headboard', floor: 'N', build: [box('walnut', 4.18, -0.01, 0, 7.485, 0.045, 1.1, { grain: 'x' }), box('walnut', 4.18, -0.01, 1.1, 7.485, 0.085, 1.13, { grain: 'x' })] },
+  { id: 'bedroom-slats', name: 'Slatted wall', floor: 'N', solid: false, build: Array.from({ length: 40 }, (_, i) => 4.185 + i * 0.0825).flatMap((x) => [box('slats', x, -0.012, 1.13, x + 0.055, 0.018, 2.421, { bevel: 0 }), box('paint', x + 0.055, -0.012, 1.13, x + 0.0825, -0.004, 2.421, { bevel: 0 })]) },
+  { id: 'bedroom-wardrobe', name: 'Bedroom wardrobes', floor: 'N', build: cupboard('walnut', [3.552, 0, 0, 4.17, 2.84, 2.421], 'x+', 5) },
+  spots('spots-bedroom', 'N', 2.421, [[5.2, 2.2], [6.9, 2.2]]),
+  // ---- upstairs bathroom
+  { id: 'up-shower', name: 'Shower cabin', floor: 'N', model: 'showertray', at: [6.99, 3.445, 0], build: [bar('black', [6.54, 3.0, 2.0], [6.54, 3.9, 2.0], 0.025), bar('black', [6.54, 3.9, 2.0], [7.44, 3.9, 2.0], 0.025), bar('black', [6.54, 3.9, 0.12], [6.54, 3.9, 2.01], 0.025), bar('black', [6.54, 3.005, 0.12], [6.54, 3.005, 2.0], 0.025), bar('black', [7.435, 3.9, 0.12], [7.435, 3.9, 2.0], 0.025), bar('black', [6.54, 3.0, 0.135], [6.54, 3.9, 0.135], 0.02), bar('black', [6.54, 3.9, 0.135], [7.44, 3.9, 0.135], 0.02), bar('black', [6.52, 3.75, 0.95], [6.52, 3.75, 1.25], 0.014)], glass: [[6.537, 3.01, 0.14, 6.543, 3.89, 1.99], [6.55, 3.897, 0.14, 7.43, 3.903, 1.99]] },
+  { id: 'up-showerset', name: 'Shower fittings', floor: 'N', solid: false, model: 'showerset', at: [7.368, 3.44, 0.95] },
+  { id: 'up-wc-box', name: 'Cistern box', floor: 'N', build: [box('burgundy', 7.27, 4.436, 0, 7.44, 5.3, 0.89, { bevel: 0.002 })] },
+  { id: 'up-wc', name: 'Wall-hung toilet', floor: 'N', model: 'toilet', at: [7.0, 4.85, 0.072] },
+  { id: 'up-flush', name: 'Flush plate', floor: 'N', solid: false, model: 'flush', at: [7.267, 4.85, 0.62] },
+  { id: 'up-basin', name: 'Washbasin and tap', floor: 'N', model: 'basin', at: [5.93, 4.65, 0.484], turn: 90, build: cupboard('walnut', [5.7, 4.3, 0.44, 6.14, 5.0, 0.742], 'x+', 1) },
+  { id: 'up-mirror', name: 'Oval mirror', floor: 'N', solid: false, model: 'mirror', at: [5.718, 4.65, 1.13], turn: 90, mirror: { at: [5.728, 4.65, 1.5565], face: 'x+', w: 0.485, h: 0.815, round: 0.22 } },
+  spots('spots-upbath', 'N', 2.421, [[6.1, 3.5], [6.5, 4.8]]),
+  // ---- children's room
+  { id: 'kid-bed', name: "Child's bed", floor: 'N', model: 'kidbed', at: [2.47, 6.885, 0], grain: 'x' },
+  { id: 'kid-pillow', name: 'Pillow', floor: 'N', solid: false, build: [pillow('linenwhite', 3.2, 6.82, 0.545, 0.42, 0.6, 0.14, 86, 0)] },
+  { id: 'kid-rug', name: 'Blue rug', floor: 'N', solid: false, build: [box('rugblue', 1.45, 5.35, 0, 3.45, 6.3, 0.016, { bevel: 0.004 })] },
+  { id: 'kid-desk', name: 'White desk', floor: 'N', build: [box('white', -0.05, 6.78, 0.72, 1.24, 7.385, 0.75), box('white', 1.21, 6.8, 0, 1.24, 7.385, 0.72), box('white', -0.05, 6.8, 0, -0.02, 7.385, 0.72)] },
+  { id: 'kid-chair', name: 'Coral chair', floor: 'N', model: 'kidchair', at: [0.62, 6.62, 0], turn: 12 },
+  { id: 'kid-wardrobe', name: 'White wardrobe', floor: 'N', build: cupboard('white', [-0.03, 4.08, 0, 1.845, 4.66, 2.3], 'y+', 4) },
+  { id: 'kid-wall', name: 'Burgundy wall panels', floor: 'N', solid: false, build: [box('burgundy', -0.08, 7.375, 0, 3.57, 7.41, 0.97, { bevel: 0 }), box('burgundy', -0.08, 4.7, 0, -0.04, 7.38, 0.97, { bevel: 0 })] },
+  spots('spots-kid', 'N', 2.421, [[1.0, 5.6], [2.6, 5.6]]),
+  spots('spots-room', 'N', 2.421, [[0.95, 1.9], [2.45, 1.9]]),
+  spots('spots-basement', 'P', -0.14, [[4.3, 6.4], [1.8, 6]]),
+  // ---- outside
+  { id: 'terrace', name: 'Wooden terrace', floor: 'P', build: [box('deck', 7.79, -0.32, -0.22, 11.8, 3.9, -0.03, { bevel: 0, grain: 'y' })] },
+  { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 3.9, -0.23, 11.8, 9.6, -0.06, { bevel: 0 }), box('pavers', -0.36, 7.72, -0.23, 1.52, 9.72, -0.06, { bevel: 0 })] },
+  { id: 'garage', name: 'Neighbouring garage', floor: 'P', build: [box('exterior', -0.36, 9.75, -0.23, 4.38, 13.1, 2.5, { bevel: 0 })] },
+  { id: 'balcony', name: 'Balcony', floor: 'N', build: [box('exterior', 7.7, -0.33, -0.25, 8.85, 3.86, -0.08, { bevel: 0 }), box('tile', 7.7, -0.33, -0.08, 8.85, 3.86, -0.06, { bevel: 0 }), ...[[[7.75, -0.3], [8.82, -0.3]], [[8.82, -0.3], [8.82, 3.83]], [[8.82, 3.83], [7.75, 3.83]]].flatMap(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.11); return [bar('black', [...a, 0.95], [...b, 0.95], 0.035), bar('black', [...a, 0.02], [...b, 0.02], 0.025), ...Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return bar('black', [x, y, i % n ? 0.02 : -0.06], [x, y, 0.95], i % n ? 0.012 : 0.035); })]; })] },
+];
+// Doors that open and close when tapped: hinge, other edge, height, and which way they turn (degrees). They turn the other way if you stand there.
+export const doors = [
+  { id: 'wc-door', name: 'WC door', floor: 'P', hinge: [4.74, 9.52], edge: [5.53, 9.51], h: 2.0, swing: 100 },
+  { id: 'cellar-door', name: 'Door to the basement stairs', floor: 'P', hinge: [4.88, 5.505], edge: [4.88, 6.295], h: 2.02, swing: 105 },
+  { id: 'kid-door', name: "Door to the child's room", floor: 'N', hinge: [3.735, 4.695], edge: [3.712, 5.47], h: 1.955, swing: 100 },
+  { id: 'room-door', name: 'Door to the room', floor: 'N', hinge: [3.45, 3.735], edge: [3.455, 3.045], h: 2.02, swing: -95 },
+  { id: 'bedroom-door', name: 'Bedroom door', floor: 'N', hinge: [4.265, 2.925], edge: [5.035, 2.925], h: 2.02, swing: -95 },
+  { id: 'upbath-door', name: 'Upstairs bathroom door', floor: 'N', hinge: [5.815, 2.925], edge: [6.485, 2.925], h: 2.02, swing: 95 },
+];

@@ -1,0 +1,8 @@
+{
+  // Static site served by Cloudflare Workers (static assets only, no server code)
+  "name": "house-tour",
+  "compatibility_date": "2026-12-01",
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./public" },
+  "workers_dev": true
+}

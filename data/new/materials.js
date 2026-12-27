@@ -1,0 +1,61 @@
+// Finishes of the new state. Change a line here to change that surface everywhere.
+//   map: picture from textures/ (size = metres it covers: across, along the grain)   color: plain colour, or a tint over the picture
+//   shine: how strongly it mirrors the room (1 is natural)
+//   rough: 0 mirror to 1 matt   metal: 0 or 1   bump: strength of the relief
+export const materials = {
+  // floors and walls
+  tile: { name: 'Concrete-look tile 30 × 60', map: 'tile', size: [2.4, 2.4], rough: 0.5, bump: 0.7 },
+  oldtile: { name: 'Basement tile', color: '#a08f7c', rough: 0.8 },
+  floor: { name: 'Walnut floor', map: 'floor', size: [2.16, 2.16], rough: 0.45, bump: 0.6 },
+  paint: { name: 'Cold beige paint', color: '#d1cdc5', relief: 'plaster_n', size: [0.5, 0.5], rough: 0.92, bump: 0.35 },
+  ceiling: { name: 'White ceiling', color: '#efeeea', rough: 0.95 },
+  brick: { name: 'Center-cut brick veneer', map: 'brick', color: '#a18e86', size: [2.08, 1.2], rough: 0.9, bump: 1 },
+  green: { name: 'Dark green glazed tile', map: 'green', size: [1.2, 1.2], rough: 0.16, bump: 0.5 },
+  greenpaint: { name: 'Dark green paint', color: '#38483c', relief: 'plaster_n', size: [0.5, 0.5], rough: 0.85, bump: 0.35 },
+  burgundy: { name: 'Burgundy plaster', map: 'cloud', relief: 'plaster_n', color: '#6a3a3d', size: [1.6, 1.6], rough: 0.6, bump: 0.3 },
+  cement: { name: 'Grey micro-cement', map: 'cloud', relief: 'plaster_n', color: '#8d8a84', size: [1.4, 1.4], rough: 0.6, bump: 0.4 },
+  slats: { name: 'Beige-grey slats', color: '#aaa59b', rough: 0.8 },
+  // wood
+  walnut: { name: 'Walnut', map: 'walnut', color: '#dcd8d6', size: [0.9, 2.4], rough: 0.42, bump: 0.5, wood: true },
+  cherry: { name: 'Cherry', map: 'cherry', color: '#ddd2ca', size: [0.9, 2.4], rough: 0.36, bump: 0.4, wood: true },
+  // textiles
+  olive: { name: 'Olive corduroy', map: 'cord', relief: 'cord_n', color: '#6f6b3c', size: [0.13, 0.13], rough: 1, bump: 0.9, sheen: '#a19c69' },
+  rust: { name: 'Rust corduroy', map: 'cord', relief: 'cord_n', color: '#a9502c', size: [0.11, 0.11], rough: 1, bump: 0.9, sheen: '#e08d5c' },
+  olivebed: { name: 'Olive linen', map: 'linen', relief: 'linen_n', color: '#6d6b46', size: [0.06, 0.06], rough: 1, bump: 0.6 },
+  curtain: { name: 'Olive curtain', map: 'linen', relief: 'linen_n', color: '#504f37', size: [0.06, 0.06], rough: 1, bump: 0.6 },
+  linenwhite: { name: 'White linen', map: 'linen', relief: 'linen_n', color: '#f4f0e8', size: [0.06, 0.06], rough: 1, bump: 0.5 },
+  rugblue: { name: 'Blue wool rug', map: 'linen', relief: 'linen_n', color: '#47566f', size: [0.12, 0.12], rough: 1, bump: 1 },
+  // stone, ceramic, metal
+  quartz: { name: 'White quartz worktop', map: 'cloud', color: '#f6f2ea', size: [1.1, 1.1], rough: 0.25 },
+  stovetile: { name: 'Brown stove tile', map: 'stovetile', size: [0.9, 0.9], rough: 0.3, bump: 0.8 },
+  ceramic: { name: 'White ceramic', color: '#f3f2ee', rough: 0.12 },
+  black: { name: 'Black metal', color: '#1d1c1b', rough: 0.42, metal: 0.3 },
+  nickel: { name: 'Polished nickel', color: '#b3b4b6', rough: 0.12, metal: 1 },
+  iron: { name: 'Cast iron', color: '#232221', rough: 0.55, metal: 0.4 },
+  gap: { name: 'Shadow gap', color: '#0d0a08', rough: 1 },
+  white: { name: 'White lacquer', color: '#ebe9e3', rough: 0.4 },
+  coral: { name: 'Coral shell', color: '#d9604f', rough: 0.45 },
+  piano: { name: 'Piano, dark walnut', map: 'walnut', color: '#8a7468', size: [0.9, 2.4], rough: 0.2, bump: 0.15, wood: true },
+  keys: { name: 'Piano keys', color: '#efece2', rough: 0.25 }, ebony: { name: 'Black keys', color: '#121110', rough: 0.3 }, sheet: { name: 'Sheet music', color: '#ddd8ca', rough: 0.9 },
+  screen: { name: 'TV', color: '#08090a', rough: 0.22, shine: 0.35 }, fireglass: { name: 'Stove glass', color: '#0b0908', rough: 0.08 }, log: { name: 'Firewood', color: '#7a5a3c', rough: 0.95 },
+  pot: { name: 'Clay pot', color: '#b9a893', rough: 0.85 }, soil: { name: 'Soil', color: '#33271d', rough: 1 }, leaf: { name: 'Leaves', color: '#3d5a2d', rough: 0.5, double: true },
+  vase: { name: 'Vase', color: '#4c5a40', rough: 0.3 }, dried: { name: 'Dried flowers', color: '#b08a5a', rough: 0.9, double: true },
+  art1: { name: 'Picture', map: 'art1', fit: true, rough: 0.7 }, art2: { name: 'Picture', map: 'art2', fit: true, rough: 0.7 }, art3: { name: 'Picture', map: 'art3', fit: true, rough: 0.7 },
+  // outside
+  exterior: { name: 'Facade', color: '#d5d0c5', rough: 0.95 }, deck: { name: 'Wooden deck', map: 'deck', size: [0.56, 0.56], rough: 0.8, bump: 0.5 }, pavers: { name: 'Grey pavers', map: 'pavers', size: [1.6, 1.6], rough: 0.95 },
+  slab: { name: 'Cut through the wall', color: '#3a3733', rough: 1 }, tank: { name: 'Oil tank', color: '#93402b', rough: 0.8 },
+  stringer: { name: 'White stair wall', color: '#e4e0d8', rough: 0.85 },
+  // lamps: glow is how bright they look, day and evening
+  globe: { name: 'Opal glass lamp', color: '#fff6e8', rough: 0.3, glow: [0.35, 3.2] }, bulb: { name: 'Lamp', color: '#fff1dc', rough: 0.5, glow: [0.9, 7] }, strip: { name: 'Light strip', color: '#fff0d8', rough: 0.5, glow: [0.25, 4] },
+  // see-through and mirrors, drawn separately
+  glass: { name: 'Glass' }, mirror: { name: 'Mirror' },
+};
+// Which finish each room gets.
+export const rooms = {
+  P1: ['paint', 'tile'], P3: ['paint', 'tile'], P4: ['green', 'tile'], P5: ['paint', 'tile'], P7: ['paint', 'tile'], P8: ['paint', 'tile'],
+  N1: ['paint', 'floor'], N1b: ['paint', 'floor'], N2: ['burgundy', 'tile'], N3: ['paint', 'floor'], N4: ['paint', 'floor'], N5: ['paint', 'floor'],
+  K1: ['paint', 'oldtile'], K2: ['paint', 'oldtile'],
+};
+// Building parts.
+export const parts = { reveal: 'paint', frame: 'black', darkframe: 'black', casing: 'walnut', door: 'walnut', tile: 'oldtile', glassblock: 'glass' };
+export const finish = (key) => { const [a, r] = key.split(':'); return r ? rooms[r][a === 'wall' ? 0 : 1] : parts[a] ?? a; };
