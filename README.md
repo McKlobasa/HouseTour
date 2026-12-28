@@ -2,7 +2,7 @@
 
 A walkable 3D tour with two tabs: the house as it is, and the house after the renovation.
 
-- Live: https://house-tour.kl-lampret.workers.dev (once Cloudflare is connected)
+- Live: https://housetour.kl-lampret.workers.dev
 - `dist/house-tour.html` – the tour. One file, opens with a double-click. Made by `npm run build`.
 - `dist/house-existing.glb` – the existing house for Blender, SketchUp and similar.
 

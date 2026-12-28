@@ -145,6 +145,7 @@ export function buildGeometry({ density = 36 } = {}) {
       else {
         const up = (p) => [p[0], p[1], p[2] + z], q = { ...s }; if (s.t === 'bar') { q.a = up(sh(s.a)); q.b = up(sh(s.b)); } else if (s.t === 'glaze') { q.line = s.line.map(sh); q.profile = s.profile.map(([o, h]) => [o, h + z]); } else if (s.t === 'cyl') { q.at = sh(s.at); q.z0 += z; q.z1 += z; } else q.at = up(sh(s.at));
         const T = shape[s.t](q); soup(lev, layer, s.mat, T, id, { grain: it.grain, fine: s.fine ?? (s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.08 : outside ? 1 : 0.16), smooth: s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.5 : crease }); T.flat().forEach(grow);
+        if (s.light === 'wallstrip') lights.push({ type: 'wallstrip', a: q.a.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), b: q.b.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), r: s.face });
         if (s.mat === 'bulb') lights.push(s.t === 'cyl' ? { type: s.light ?? 'spot', at: [...q.at, q.z0 - 0.004], r: s.r } : { type: 'pendant', at: q.at, r: s.r }); if (s.mat === 'globe') lights.push({ type: 'nightglobe', at: q.at, r: s.r });
       }
     }

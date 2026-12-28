@@ -45,7 +45,7 @@ for (const c of G.chunks) if (c.mode === 'corner') c.keep.forEach((i, j) => { sm
 const nT = MD.length, nS = smp.length, L = G.lights, sets = ['day', 'evening'];
 const count = { pendant: 0, spot: 0 }; const head = Int32Array.from([nT, W, Hh, nV, nS, G.portals.length, L.length, sets.length]);
 const S = Buffer.alloc(nS * 40); smp.forEach(([p, n, ...r], i) => { [...p, ...n].forEach((v, k) => S.writeFloatLE(v, i * 40 + k * 4)); r.forEach((v, k) => S.writeInt32LE(v, i * 40 + 24 + k * 4)); });
-const LB = Buffer.alloc(L.length * 36); L.forEach((l, i) => { LB.writeInt32LE(l.type === 'spot' || l.type === 'pendant' ? 1 : l.type === 'strip' ? 2 : 0, i * 36); [...(l.at ?? l.a), ...(l.b ?? [0, 0, 0]), l.r ?? 0, lampPower[l.type]].forEach((v, k) => LB.writeFloatLE(v, i * 36 + 4 + k * 4)); });
+const LB = Buffer.alloc(L.length * 36); L.forEach((l, i) => { LB.writeInt32LE(l.type === 'spot' || l.type === 'pendant' ? 1 : l.type === 'strip' ? 2 : l.type === 'wallstrip' ? 3 : 0, i * 36); [...(l.at ?? l.a), ...(l.b ?? [0, 0, 0]), l.r ?? 0, lampPower[l.type]].forEach((v, k) => LB.writeFloatLE(v, i * 36 + 4 + k * 4)); });
 const f32 = (a) => Buffer.from(Float32Array.from(a).buffer), i32 = (a) => Buffer.from(Int32Array.from(a).buffer);
 const sb = sets.map((s) => { const d = lights[s], q = d.sky.power; return Buffer.concat([i32([d.sun ? 1 : 0]), f32([...(d.sun?.from ?? [0, 0, 1]), ...(d.sun ? d.sun.color.map((v) => v * d.sun.power) : [0, 0, 0]), ...d.sky.top.map((v) => v * q), ...d.sky.horizon.map((v) => v * q), d.lamps, ...lampColor])]); });
 fs.writeFileSync(`${tmp}/in.bin`, Buffer.concat([i32(head), f32(P), f32(UV), i32(VI), i32(MD), f32(AL), i32(FL), S, f32(G.portals.flatMap((p) => [...p.p, ...p.u, ...p.v, ...p.n])), LB, ...sb]));

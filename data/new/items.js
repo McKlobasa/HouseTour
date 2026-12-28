@@ -102,6 +102,8 @@ const tiledStove = () => {
   door(2.6125, 2.9575, 0.449, 0.72, y, 0.024); door(2.63, 2.96, 0.231, 0.376, 5.005, 0.02);
   return out;
 };
+/** LED strip in a slim holder on a wall, from a to b. face: 1 when the room lies towards +y, -1 towards -y. */
+const ledStrip = (a, b, face) => { const at = (p, d, up = 0) => [p[0], p[1] + face * d, p[2] + up]; return [bar('white', at(a, 0.005), at(b, 0.005), 0.012, 0.022), { ...bar('strip', at(a, 0.012), at(b, 0.012), 0.004, 0.014), light: 'wallstrip', face }]; };
 const nightstand = (n, x) => ({ id: `nightstand-${n}`, name: 'Nightstand', floor: 'N', model: 'nightstand', at: [x, 0.262, 0], build: [cyl('black', x, 0.2, 0.655, 0.67, 0.055), cyl('black', x, 0.2, 0.67, 0.74, 0.008), ball('globe', x, 0.2, 0.80, 0.075)] });
 const spots = (id, floor, z, list) => ({ id, name: 'Ceiling spots', floor, solid: false, build: list.flatMap(([x, y]) => [cyl('black', x, y, z - 0.012, z, 0.05), cyl('bulb', x, y, z - 0.0145, z - 0.0125, 0.035)]) });
 const tvShape = [[0.0, 3.86], [0.0, 3.43], [3.38, 3.43], ...arc(3.38, 3.83, 0.4, -90, 0), [3.78, 3.9], [3.46, 3.894], [2.2731, 3.8782], [1.786, 3.858]];
@@ -147,6 +149,8 @@ export const items = [
   { id: 'wardrobe', name: 'Rounded wardrobe', floor: 'P', build: [slab('walnut', wardrobe, 0, 2.446, { grain: 'z' }), box('gap', 3.905, 8.9485, 0.0, 3.909, 8.96, 2.446, { bevel: 0 }), box('black', 3.58, 8.94, 0.35, 3.895, 8.951, 2.05, { bevel: 0 }), box('black', 3.919, 8.94, 0.35, 4.24, 8.951, 2.05, { bevel: 0 })] },
   { id: 'wardrobe-mirror', name: 'Wardrobe mirror', floor: 'P', solid: false, mirror: { at: [3.7375, 8.9385, 1.2], face: 'y-', w: 0.3, h: 1.685 } },
   { id: 'wardrobe-mirror-2', name: 'Wardrobe mirror', floor: 'P', solid: false, mirror: { at: [4.0795, 8.9385, 1.2], face: 'y-', w: 0.306, h: 1.685 } },
+  // warm LED strip on the wall, following the stairs 10 cm above the front edges of the steps: lower flight, then upper flight
+  { id: 'stair-light', name: 'Warm white LED strip', floor: 'P', solid: false, build: [ledStrip([4.97, 6.422, 0.373], [6.235, 6.422, 1.436], 1), ledStrip([6.49, 5.4332, 1.629], [5.2, 5.4209, 2.749], 1)].flat() },
   spots('spots-hall', 'P', 2.445, [[2.6, 8.4], [4.35, 8.4], [6.1, 8.45], [4.25, 6.7], [4.25, 5.3]]),
   // ---- separate WC
   { id: 'wc-box', name: 'Cistern box', floor: 'P', build: [box('cement', 6.755, 9.65, 0, 6.9, 10.785, 0.8, { bevel: 0 }), box('walnut', 6.745, 9.65, 0.8, 6.9, 10.785, 0.825, { grain: 'y' })] },

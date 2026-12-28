@@ -36,7 +36,7 @@ export const plan = {
     { id: 'Dimnik-peč', level: 'P', polys: [[[7.0804, 3.942], [7.356, 3.9455], [7.356, 4.15], [7.33, 4.15], [7.33, 4.4685], [7.0804, 4.4685]]] },
     { id: 'Kopalnica', level: 'P', polys: [[[4.7042, 10.79], [5.43, 10.79], [5.43, 10.9522], [4.7295, 10.9671]], [[6.18, 10.79], [6.884, 10.79], [6.884, 10.9215], [6.18, 10.9363]]] },
     // Closed only in front of the basement stairs; the stairs going up are open to the ceiling.
-    { id: 'Stopnice', level: 'P', polys: [[[4.83, 5.2222], [4.952, 5.2229], [4.9497, 5.4186], [4.93, 5.4186], [4.93, 5.49], [4.83, 5.49]], [[4.83, 6.31], [4.93, 6.31], [4.93, 6.42], [4.83, 6.42]]] },
+    { id: 'Stopnice', level: 'P', polys: [[[4.83, 5.2222], [4.952, 5.2229], [4.9497, 5.4186], [4.93, 5.4186], [4.93, 5.49], [4.83, 5.49]], [[4.83, 6.31], [4.93, 6.31], [4.93, 6.422], [4.83, 6.422]]] },
     { id: 'Spalnica', level: 'N', polys: [[[3.5493, 2.86], [4.25, 2.86], [4.25, 2.99], [3.549, 2.99]], [[5.05, 2.86], [5.8, 2.86], [5.8, 2.99], [5.05, 2.99]], [[6.5, 2.86], [7.4521, 2.86], [7.4505, 2.99], [6.5, 2.99]]] },
     { id: 'Kopalnica zgoraj', level: 'N', polys: [[[5.6, 2.99], [5.7, 2.99], [5.7, 5.294], [5.6, 5.293]]] },
     { id: 'Soba-hodnik', level: 'N', polys: [[[3.3915, -0.011], [3.5557, -0.0167], [3.5472, 3.03], [3.3619, 3.03]], [[3.3548, 3.75], [3.5452, 3.75], [3.545, 3.8183], [3.3541, 3.8183]]] },
@@ -83,14 +83,15 @@ export function applyPlan(current, p = plan) {
     return { ...r, ...own, floor: p.floors[n.level] ?? o.floor, ceil: p.ceilings[n.level] ?? o.ceil };
   });
   H.paint = p.paint; H.fixtures = H.fixtures.filter((f) => f.room === 'K2');
-  // Closed cherry stairs: a riser under every tread, and a wall that carries the upper flight.
+  // Closed stairs: cherry treads, a riser in the wall colour under each, and a wall that carries the upper flight.
   const st = H.stairs.filter((s) => s.mat === 'wood').map((s) => ({ ...s, mat: 'cherry' })), extra = [];
-  const x = (s) => s.poly.map((q) => q[0]), y = (s) => s.poly.map((q) => q[1]), riser = (id, x0, x1, y0, y1, z0, z1) => extra.push({ id, mat: 'cherry', poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1 });
+  const x = (s) => s.poly.map((q) => q[0]), y = (s) => s.poly.map((q) => q[1]), riser = (id, x0, x1, y0, y1, z0, z1) => extra.push({ id, mat: 'paint', poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1 });
   st.forEach((s, i) => {
     const under = i ? st[i - 1].z1 : 0, up = i < 7, end = /^B[2-9]/.test(s.id) ? Math.min(...x(st[i - 1])) : Math.max(...x(s)) - 0.018, y0 = up ? 6.425 : 5.45, y1 = up ? 7.385 : 6.372;
-    if (s.id === 'podest') riser('r-podest', 6.262, 6.28, 6.425, 7.385, under, s.z0);
-    else up ? riser('r' + s.id, Math.min(...x(s)) + 0.02, Math.min(...x(s)) + 0.038, y0, y1, under, s.z0) : riser('r' + s.id, Math.max(...x(s)) - 0.038, Math.max(...x(s)) - 0.02, y0, y1, under, s.z0);
-    if (!up) extra.push({ id: 'zid ' + s.id, mat: 'stringer', poly: [[Math.min(...x(s)) - (i === st.length - 1 ? 0.05 : 0), 6.372], [end, 6.372], [end, 6.422], [Math.min(...x(s)) - (i === st.length - 1 ? 0.05 : 0), 6.422]], z0: -0.13, z1: s.z1 + 0.03 });
+    if (s.id === 'podest') riser('r-podest', 6.252, 6.28, 6.425, 7.385, under, s.z0);
+    else up ? riser('r' + s.id, Math.min(Math.min(...x(s)) + 0.02, i ? Math.max(...x(st[i - 1])) - 0.004 : 9), Math.min(...x(s)) + 0.038, y0, y1, under, s.z0) : riser('r' + s.id, Math.max(...x(s)) - 0.038, Math.max(Math.max(...x(s)) - 0.02, /^B1$/.test(s.id) ? 0 : Math.min(...x(st[i - 1])) + 0.004), y0, y1, under, s.z0);
+    // in layers, so the long face beside the lower flight is one piece
+    if (!up) extra.push({ id: 'zid ' + s.id, mat: 'paint', poly: [[4.93, 6.372], [end, 6.372], [end, 6.422], [4.93, 6.422]], z0: s.id === 'B1' ? -0.13 : st[i - 1].z1 + 0.03, z1: s.z1 + 0.03 });
   });
   H.stairs = [...st, ...extra, ...H.stairs.filter((s) => s.mat !== 'wood')];
   const rail = (a, b, w = 0.03, h = 0.03) => ({ a, b, w, h, mat: 'black' }), m = 6.397;

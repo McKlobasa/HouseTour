@@ -17,7 +17,7 @@ export const materials = {
   slats: { name: 'Beige-grey slats', color: '#aaa59b', rough: 0.8 },
   // wood
   walnut: { name: 'Walnut', map: 'walnut', color: '#dcd8d6', size: [0.9, 2.4], rough: 0.42, bump: 0.5, wood: true },
-  cherry: { name: 'Cherry', map: 'cherry', color: '#ddd2ca', size: [0.9, 2.4], rough: 0.36, bump: 0.4, wood: true },
+  cherry: { name: 'Cherry, stained darker', map: 'cherry', color: '#6a544a', size: [0.9, 2.4], rough: 0.36, bump: 0.4, wood: true },
   // textiles
   olive: { name: 'Olive corduroy', map: 'cord', relief: 'cord_n', color: '#6f6b3c', size: [0.13, 0.13], rough: 1, bump: 0.9, sheen: '#a19c69' },
   rust: { name: 'Rust corduroy', map: 'cord', relief: 'cord_n', color: '#a9502c', size: [0.11, 0.11], rough: 1, bump: 0.9, sheen: '#e08d5c' },
@@ -48,7 +48,7 @@ export const materials = {
   slab: { name: 'Cut through the wall', color: '#3a3733', rough: 1 }, tank: { name: 'Oil tank', color: '#93402b', rough: 0.8 },
   stringer: { name: 'White stair wall', color: '#e4e0d8', rough: 0.85 },
   // lamps: glow is how bright they look, day and evening
-  globe: { name: 'Opal glass lamp', color: '#fff6e8', rough: 0.3, glow: [0.35, 3.2] }, bulb: { name: 'Lamp', color: '#fff1dc', rough: 0.5, glow: [0.9, 7] }, strip: { name: 'Light strip', color: '#fff0d8', rough: 0.5, glow: [0.25, 4] },
+  globe: { name: 'Opal glass lamp', color: '#fff6e8', rough: 0.3, glow: [0.35, 3.2] }, bulb: { name: 'Lamp', color: '#fff1dc', rough: 0.5, glow: [0.9, 7] }, strip: { name: 'Light strip', color: '#ffdfb0', rough: 0.5, glow: [1.1, 8] },
   // see-through and mirrors, drawn separately
   glass: { name: 'Glass' }, mirror: { name: 'Mirror' },
 };
