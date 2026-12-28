@@ -16,6 +16,7 @@ Everything sits in `data/new/`. Edit a file, then run `npm run new`. It takes se
 | A material or colour everywhere | `materials.js` |
 | Which finish a room gets | `materials.js`, `rooms` at the bottom |
 | Sun, sky, lamp strength and warmth | `lights.js` |
+| LED strips, wall lamps, picture lights | `items.js`: `washes(…)`, `sconce(…)`, `pictureLight(…)` |
 | Walls, openings, doors, stairs | `plan.js` (written as changes to the existing house) |
 | Doors that open when tapped | `items.js`, `doors` at the bottom |
 

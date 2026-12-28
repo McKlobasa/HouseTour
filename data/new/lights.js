@@ -6,6 +6,6 @@ export const lights = {
   },
   evening: { sun: null, sky: { top: [0.05, 0.08, 0.17], horizon: [0.16, 0.13, 0.15], power: 0.45 }, lamps: 1 },
 };
-// Lamps that go with the pieces in items.js: every lamp glass of these finishes gives light. power is the total output.
-export const lampPower = { pendant: 3.4, globe: 4.6, nightglobe: 1.7, spot: 3.0, strip: 2.4, wallstrip: 4 };
-export const lampColor = [1, 0.77, 0.52];
+// Lamps that go with the pieces in items.js: every lamp glass of these finishes gives light. power is the total output, for wallstrip the output of one metre.
+export const lampPower = { pendant: 3.4, globe: 4.6, nightglobe: 1.7, spot: 3.0, strip: 3.4, wallstrip: 2.4 };
+export const lampColor = [1, 0.67, 0.37]; // warm white, about 2400 K

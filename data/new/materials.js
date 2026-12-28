@@ -1,6 +1,7 @@
 // Finishes of the new state. Change a line here to change that surface everywhere.
 //   map: picture from textures/ (size = metres it covers: across, along the grain)   color: plain colour, or a tint over the picture
 //   shine: how strongly it mirrors the room (1 is natural)
+//   graze: how much light from above brings out the relief in the evening
 //   rough: 0 mirror to 1 matt   metal: 0 or 1   bump: strength of the relief
 export const materials = {
   // floors and walls
@@ -9,7 +10,7 @@ export const materials = {
   floor: { name: 'Walnut floor', map: 'floor', size: [2.16, 2.16], rough: 0.45, bump: 0.6 },
   paint: { name: 'Cold beige paint', color: '#d1cdc5', relief: 'plaster_n', size: [0.5, 0.5], rough: 0.92, bump: 0.35 },
   ceiling: { name: 'White ceiling', color: '#efeeea', rough: 0.95 },
-  brick: { name: 'Center-cut brick veneer', map: 'brick', color: '#a18e86', size: [2.08, 1.2], rough: 0.9, bump: 1 },
+  brick: { name: 'Center-cut brick veneer', map: 'brick', color: '#a18e86', size: [2.08, 1.2], rough: 0.9, bump: 1, graze: 2.6 },
   green: { name: 'Dark green glazed tile', map: 'green', size: [1.2, 1.2], rough: 0.16, bump: 0.5 },
   greenpaint: { name: 'Dark green paint', color: '#38483c', relief: 'plaster_n', size: [0.5, 0.5], rough: 0.85, bump: 0.35 },
   burgundy: { name: 'Burgundy plaster', map: 'cloud', relief: 'plaster_n', color: '#6a3a3d', size: [1.6, 1.6], rough: 0.6, bump: 0.3 },
@@ -33,6 +34,7 @@ export const materials = {
   ceramic: { name: 'White ceramic', color: '#f3f2ee', rough: 0.12 },
   black: { name: 'Black metal', color: '#1d1c1b', rough: 0.42, metal: 0.3 },
   nickel: { name: 'Polished nickel', color: '#b3b4b6', rough: 0.12, metal: 1 },
+  brass: { name: 'Brushed brass', color: '#b48a4c', rough: 0.34, metal: 1 },
   iron: { name: 'Cast iron', color: '#232221', rough: 0.55, metal: 0.4 },
   gap: { name: 'Shadow gap', color: '#0d0a08', rough: 1 },
   white: { name: 'White lacquer', color: '#ebe9e3', rough: 0.4 },
@@ -48,7 +50,7 @@ export const materials = {
   slab: { name: 'Cut through the wall', color: '#3a3733', rough: 1 }, tank: { name: 'Oil tank', color: '#93402b', rough: 0.8 },
   stringer: { name: 'White stair wall', color: '#e4e0d8', rough: 0.85 },
   // lamps: glow is how bright they look, day and evening
-  globe: { name: 'Opal glass lamp', color: '#fff6e8', rough: 0.3, glow: [0.35, 3.2] }, bulb: { name: 'Lamp', color: '#fff1dc', rough: 0.5, glow: [0.9, 7] }, strip: { name: 'Light strip', color: '#ffdfb0', rough: 0.5, glow: [1.1, 8] },
+  globe: { name: 'Opal glass lamp', color: '#ffe6c4', rough: 0.3, glow: [0.35, 3.2] }, bulb: { name: 'Lamp', color: '#ffd9a3', rough: 0.5, glow: [0.9, 7] }, strip: { name: 'Light strip', color: '#ffce8c', rough: 0.5, glow: [1.1, 8] },
   // see-through and mirrors, drawn separately
   glass: { name: 'Glass' }, mirror: { name: 'Mirror' },
 };

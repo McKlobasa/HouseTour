@@ -54,7 +54,9 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
           vec3 stored = storedLight();
           #if defined(USE_NORMALMAP_TANGENTSPACE)
             // light comes mostly from above and from the windows, which is enough to bring out joints and ribs
-            vec3 keyDir = normalize((viewMatrix * vec4(.45, .8, .4, 0.)).xyz); stored *= clamp(1. + .9 * (dot(geometryNormal, keyDir) - dot(nonPerturbedNormal, keyDir)), .35, 1.7);
+            vec3 keyDir = normalize((viewMatrix * vec4(.45, .8, .4, 0.)).xyz); float relief = .9 * (dot(geometryNormal, keyDir) - dot(nonPerturbedNormal, keyDir));
+            ${d.graze ? `vec3 fromAbove = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); relief = mix(relief, ${d.graze.toFixed(2)} * (dot(geometryNormal, fromAbove) - dot(nonPerturbedNormal, fromAbove)), uEve);` : ''}
+            stored *= clamp(1. + relief, .25, 2.2);
           #endif
           irradiance += stored;
           #if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
@@ -63,7 +65,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
         .replace('#include <dithering_fragment>', '#ifdef TONE_MAPPING\n#include <dithering_fragment>\n#endif')
         .replace('#include <opaque_fragment>', `${sheen ? 'outgoingLight += uSheen * pow(1. - saturate(dot(geometryNormal, geometryViewDir)), 3.) * stored * .16;' : ''}${far ? 'outgoingLight *= uOut;' : ''}\n#include <opaque_fragment>`);
     };
-    m.customProgramCacheKey = () => `${mode}|${far}|${!!sheen}|${key === 'slab'}|${shine}`; m.name = key; cache.set(id, m); return m;
+    m.customProgramCacheKey = () => `${mode}|${far}|${!!sheen}|${key === 'slab'}|${shine}|${d.graze ?? 0}`; m.name = key; cache.set(id, m); return m;
   };
 
   // ---- shapes
@@ -99,8 +101,8 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     R.position.set(m.at[0], m.at[2], -m.at[1]); R.rotation.y = { 'y-': 0, 'y+': Math.PI, 'x+': Math.PI / 2, 'x-': -Math.PI / 2 }[m.face]; R.userData = { level: m.level, kind: 'mirror' }; world.add(R); return R;
   });
   // soft halo around lamps
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g2 = cv.getContext('2d'), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, '#fff'); gr.addColorStop(0.25, '#888'); gr.addColorStop(1, '#000'); g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
-  const halo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: '#ffc27a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 });
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g2 = cv.getContext('2d'), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 16; i++) { const v = Math.round(255 * (1 - i / 16) ** 3.2); gr.addColorStop(i / 16, `rgb(${v},${v},${v})`); } g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
+  const halo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: '#ffb35e', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 });
   for (const l of info.lights) if (/globe|pendant/.test(l.type)) { const s = new THREE.Sprite(halo); s.position.set(l.at[0], l.at[2], -l.at[1]); s.scale.setScalar(l.type === 'pendant' ? 0.55 : l.r * 6); s.userData = { level: l.at[2] > 2.6 ? 'N' : 'P', kind: 'halo' }; world.add(s); }
 
   // ---- outside

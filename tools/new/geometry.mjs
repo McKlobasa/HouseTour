@@ -133,7 +133,7 @@ export function buildGeometry({ density = 36 } = {}) {
   const lights = [], mirrors = [], solidItems = [], F = { P: 0, N: 2.645 };
   for (const it of items) {
     if (it.hidden) continue;
-    const id = names.push(it.name) - 1, z = F[it.floor] + (it.move?.[2] ?? 0), mv = [it.move?.[0] ?? 0, it.move?.[1] ?? 0], sw = (m) => it.swap?.[m] ?? m, layer = it.id.startsWith('spots') ? 'c' : ['terrace', 'paving', 'garage', 'balcony'].includes(it.id) ? 'o' : '', lev = it.id === 'spots-basement' ? 'K' : it.floor, outside = ['terrace', 'paving', 'garage', 'balcony'].includes(it.id), parts = []; let B;
+    const id = names.push(it.name) - 1, z = F[it.floor] + (it.move?.[2] ?? 0), mv = [it.move?.[0] ?? 0, it.move?.[1] ?? 0], sw = (m) => it.swap?.[m] ?? m, layer = it.ceiling || it.id.startsWith('spots') ? 'c' : ['terrace', 'paving', 'garage', 'balcony'].includes(it.id) ? 'o' : '', lev = it.id === 'spots-basement' ? 'K' : it.floor, outside = ['terrace', 'paving', 'garage', 'balcony'].includes(it.id), parts = []; let B;
     // every part of a piece is an obstacle of its own, so you can walk under beams and between units
     const fresh = () => { B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; parts.push(B); }; fresh();
     const grow = (p) => { for (const k of [0, 1, 2]) { B[k] = Math.min(B[k], p[k]); B[k + 3] = Math.max(B[k + 3], p[k]); } };
@@ -145,8 +145,8 @@ export function buildGeometry({ density = 36 } = {}) {
       else {
         const up = (p) => [p[0], p[1], p[2] + z], q = { ...s }; if (s.t === 'bar') { q.a = up(sh(s.a)); q.b = up(sh(s.b)); } else if (s.t === 'glaze') { q.line = s.line.map(sh); q.profile = s.profile.map(([o, h]) => [o, h + z]); } else if (s.t === 'cyl') { q.at = sh(s.at); q.z0 += z; q.z1 += z; } else q.at = up(sh(s.at));
         const T = shape[s.t](q); soup(lev, layer, s.mat, T, id, { grain: it.grain, fine: s.fine ?? (s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.08 : outside ? 1 : 0.16), smooth: s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.5 : crease }); T.flat().forEach(grow);
-        if (s.light === 'wallstrip') lights.push({ type: 'wallstrip', a: q.a.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), b: q.b.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), r: s.face });
-        if (s.mat === 'bulb') lights.push(s.t === 'cyl' ? { type: s.light ?? 'spot', at: [...q.at, q.z0 - 0.004], r: s.r } : { type: 'pendant', at: q.at, r: s.r }); if (s.mat === 'globe') lights.push({ type: 'nightglobe', at: q.at, r: s.r });
+        if (s.light === 'wallstrip') lights.push({ type: 'wallstrip', a: q.a.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), b: q.b.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), r: s.face, m: len(sub(q.b, q.a)) });
+        if (s.mat === 'bulb' && s.light !== 'none') lights.push(s.t === 'cyl' ? { type: s.light ?? 'spot', at: [...q.at, q.z0 - 0.004], r: s.r } : { type: 'pendant', at: q.at, r: s.r }); if (s.mat === 'globe') lights.push({ type: 'nightglobe', at: q.at, r: s.r });
       }
     }
     if (it.model) {
@@ -160,6 +160,7 @@ export function buildGeometry({ density = 36 } = {}) {
       }
     }
     for (const g of it.glass ?? []) glass.push({ level: lev, poly: [[g[0], g[1]], [g[3], g[1]], [g[3], g[4]], [g[0], g[4]]], z0: g[2] + z, z1: g[5] + z });
+    for (const l of it.lights ?? []) { const p = (v) => [v[0] + mv[0], v[1] + mv[1], v[2] + z]; lights.push({ type: 'wallstrip', a: p(l.a), b: p(l.b), r: l.to, m: len(sub(l.b, l.a)) * (l.strength ?? 1), power: l.power }); }
     if (it.mirror) mirrors.push({ ...it.mirror, at: [it.mirror.at[0] + mv[0], it.mirror.at[1] + mv[1], it.mirror.at[2] + z], level: lev });
     if (outside && it.solid !== false) for (const s of it.build.filter((q) => q.t === 'box')) solidItems.push({ id: it.id, box: [...s.a, ...s.b].map((v, k) => (k % 3 === 2 ? v + z : v)) });
     else if (it.solid !== false) { for (const g of it.glass ?? []) parts.push([g[0], g[1], g[2] + z, g[3], g[4], g[5] + z]); for (const b of parts) if (b[3] > b[0] && b[2] < z + 1.6) solidItems.push({ id: it.id, box: b.map((v) => +v.toFixed(3)) }); }
