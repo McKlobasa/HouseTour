@@ -27,7 +27,9 @@ export const materials = {
   rugblue: { name: 'Blue wool rug', map: 'linen', relief: 'linen_n', color: '#47566f', size: [0.12, 0.12], rough: 1, bump: 1 },
   // stone, ceramic, metal
   quartz: { name: 'White quartz worktop', map: 'cloud', color: '#f6f2ea', size: [1.1, 1.1], rough: 0.25 },
-  stovetile: { name: 'Brown stove tile', map: 'stovetile', size: [0.9, 0.9], rough: 0.3, bump: 0.8 },
+  glaze: { name: 'Red-brown glazed stove tile', map: 'glaze', size: [1.2, 1.2], rough: 0.14, bump: 0.22 },
+  grout: { name: 'Stove joints', color: '#6b5648', rough: 0.95 },
+  steel: { name: 'Brushed steel', color: '#a19e98', rough: 0.36, metal: 1 },
   ceramic: { name: 'White ceramic', color: '#f3f2ee', rough: 0.12 },
   black: { name: 'Black metal', color: '#1d1c1b', rough: 0.42, metal: 0.3 },
   nickel: { name: 'Polished nickel', color: '#b3b4b6', rough: 0.12, metal: 1 },

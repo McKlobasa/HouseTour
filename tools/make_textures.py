@@ -101,9 +101,14 @@ def green():  # glazed handmade tiles 7.5 x 15 cm, 1.2 x 1.2 m
 def cloud():  # soft grey mottling for micro-cement, quartz and painted plaster
     N = 512; c = noise(N, N, 80, 2.7, lo=2)*.07+noise(N, N, 81, 1.4, lo=30)*.018; save('cloud', np.repeat(np.clip(.82+c, 0, 1)[..., None], 3, -1), 80)
     normal('plaster_n', noise(N, N, 82, 1.7, lo=16)*.55+noise(N, N, 83, 2.6, lo=3)*.9, .22, 80)
-def stovetile():  # brown glazed stove tiles 30 x 30 cm, 0.9 m
-    N = 768; d, i, u, v = bond(N, N, 3, 3, 3., 3., 0.); cl = noise(N, N, 90, 2.4, lo=5); f = noise(N, N, 91, 1., lo=60)
-    c = ramp(.45+cl*.14+f*.05+(per(i, 92)-.5)*.25, [(0, '#3d271c'), (.5, '#6d4a37'), (1, '#94694f')]); m = np.clip(d*.8+.2, 0, 1)[..., None]; save('stovetile', c*m+hexa('#4a3a30')*(1-m), 82); normal('stovetile_n', np.clip(d, 0, 7)*.8+cl*.6, .6, 82)
+def glaze():  # 16 single stove tiles with a red-brown glaze: dark where it ran thick, orange where it is thin
+    M, n = 256, 4; y, x = np.mgrid[0:M, 0:M]/(M-1.); C = np.zeros((M*n, M*n, 3)); B = np.zeros((M*n, M*n)); r = np.random.default_rng(90)
+    flow = noise(M*n, M*n, 91, 4.2, fx=.55, fy=1., lo=3); fine = noise(M*n, M*n, 92, 1.6, fx=.7, fy=1.3, lo=30); wave = noise(M*n, M*n, 93, 3.4, lo=8, hi=60)
+    for k in range(n*n):
+        o = (slice(k//n*M, (k//n+1)*M), slice(k % n*M, (k % n+1)*M)); w = r.random(5); side = np.minimum(x, 1-x); top = np.minimum(y, 1-y)
+        t = .47+(w[0]-.5)*.2+flow[o]*.075+fine[o]*.009-.20*np.exp(-side/.13)*(.35+w[1])-.12*(x-.5)*(w[2]-.5)*2+.17*np.exp(-(1-y)/.12)*(.4+w[3])+.12*np.exp(-y/.09)*w[4]+.22*np.exp(-np.minimum(side*1.7, top)/.012)
+        C[o] = ramp(t, [(0, '#1f0f0f'), (.3, '#391817'), (.5, '#54241a'), (.72, '#743a23'), (1, '#a56c40')]); B[o] = wave[o]
+    save('glaze', C, 84); normal('glaze_n', B*1.5, .5, 84)
 def outside():
     N = 1024; r = np.random.default_rng(7); d, i, u, v = bond(N, N, 16, 8, 5., 3., .5, .8, 100); g = noise(N, N, 101, 1., lo=50); c = ramp(.5+(per(i, 102)-.5)*.6+g*.1, [(0, '#5c5c5b'), (.5, '#7b7a78'), (1, '#9b9995')]); m = np.clip(d*.5+.2, 0, 1)[..., None]
     save('pavers', (c*m+hexa('#4b4a47')*(1-m))[::2, ::2], 78)
@@ -129,7 +134,7 @@ def art():
         H2 = W2 = 360; y2, x2 = np.mgrid[0:H2, 0:W2]/360.; im = np.ones((H2, W2, 3))*hexa(bg)
         for c, a, b, q in sh: im = np.where((np.hypot((x2-a), (y2-b)*1.1)+noise(H2, W2, 220, 3., lo=1)*.012 < q)[..., None], hexa(c), im)
         save(f'art{n+2}', np.clip(im*(1+.05*noise(H2, W2, 230+n, 1., lo=20))[..., None], 0, 1), 80)
-ALL = dict(tile=tile, walnut=walnut, cherry=cherry, floor=floor, brick=brick, cord=cord, linen=linen, green=green, cloud=cloud, stovetile=stovetile, outside=outside, view=view, art=art)
+ALL = dict(tile=tile, walnut=walnut, cherry=cherry, floor=floor, brick=brick, cord=cord, linen=linen, green=green, cloud=cloud, glaze=glaze, outside=outside, view=view, art=art)
 def run(n): ALL[n]()
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)

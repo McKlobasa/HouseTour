@@ -31,12 +31,12 @@ export function buildGeometry({ density = 36 } = {}) {
       const pr = (i - 1 + P.length) % P.length, nx = (i + 1) % P.length, na = smooth(pr, i) ? unit(n.map((v, k) => v + N[pr].n[k])) : n, nb = smooth(i, nx) ? unit(n.map((v, k) => v + N[nx].n[k])) : n;
       const q = [[...a, s.z0], [...b, s.z0], [...b, s.z1], [...a, s.z1]], st = [[0, 0], [1, 0], [1, 1], [0, 1]], nn = [na, nb, nb, na];
       const uv = q.map((p, k) => { if (!o.round) return uvOf(mat, p, n, g(mat), off); const z = materials[mat].size ?? [1, 1], al = (k === 0 || k === 3 ? run - L : run), hz = g(mat) !== 2; return hz ? [p[2] / z[0] + off, al / z[1]] : [al / z[0] + off, p[2] / z[1]]; });
-      const ch = mat === 'slab' ? -1 : charts.length; if (ch >= 0) chart(L, H0, dens, (x, y) => [[a[0] + (b[0] - a[0]) * x, a[1] + (b[1] - a[1]) * x, s.z0 + H0 * y], unit(mix(na, nb, x))], undefined, s.thin?.(i, L));
+      const ch = mat === 'slab' ? -1 : charts.length; if (ch >= 0) chart(L, H0, dens, (x, y) => [[a[0] + (b[0] - a[0]) * x + n[0] * (o.lift ?? 0), a[1] + (b[1] - a[1]) * x + n[1] * (o.lift ?? 0), s.z0 + H0 * y], unit(mix(na, nb, x))], undefined, s.thin?.(i, L));
       const c = chunk(level, layer, mat, ch < 0 ? 'flat' : 'map'); for (const t of [[0, 1, 2], [0, 2, 3]]) push(c, t.map((k) => q[k]), t.map((k) => nn[k]), t.map((k) => uv[k]), ch, t.map((k) => st[k]), item);
     });
     const tri = ShapeUtils.triangulateShape(P.map((q) => new Vector2(...q)), []);
     for (const [mat, z, n] of [[s.top, s.z1, 1], [s.bottom, s.z0, -1]]) {
-      if (mat === null) continue; const ch = mat === 'slab' ? -1 : charts.length, nn = [0, 0, n]; if (ch >= 0) chart(d[0], d[1], dens, (x, y) => [[lo[0] + d[0] * x, lo[1] + d[1] * y, z], nn], P);
+      if (mat === null) continue; const ch = mat === 'slab' ? -1 : charts.length, nn = [0, 0, n]; if (ch >= 0) chart(d[0], d[1], dens, (x, y) => [[lo[0] + d[0] * x, lo[1] + d[1] * y, z + n * (o.lift ?? 0)], nn], P);
       const c = chunk(level, layer, mat, ch < 0 ? 'flat' : 'map');
       for (const f of tri) { const t = n > 0 ? f : [f[0], f[2], f[1]]; push(c, t.map((k) => [...P[k], z]), nn, t.map((k) => uvOf(mat, [...P[k], z], nn, g(mat), off)), ch, t.map((k) => [(P[k][0] - lo[0]) / d[0], (P[k][1] - lo[1]) / d[1]]), item); }
     }
@@ -44,13 +44,14 @@ export function buildGeometry({ density = 36 } = {}) {
   // box with softened edges
   function box(level, layer, b, z, dens, item) {
     const lo = [b.a[0], b.a[1], b.a[2] + z], hi = [b.b[0], b.b[1], b.b[2] + z], d = sub(hi, lo), m = materials[b.mat], r = Math.min(b.bevel ?? 0.0035, ...d.map((v) => v * 0.3)), g = m.wood ? axisOf(b.grain, d) : b.grain ? axisOf(b.grain, d) : undefined, off = m.wood ? hash([...lo, b.mat]) : 0;
+    const one = b.cell === undefined ? null : (p) => [0, 1].map((k) => ((k ? Math.floor(b.cell / 4) : b.cell % 4) + 0.012 + (0.976 * (p[k] - lo[k])) / d[k]) / 4);
     const c = chunk(level, layer, b.mat, 'map'), F = {};
     for (const ax of [0, 1, 2]) for (const s of [0, 1]) {
       if (ax === 2 && !s && Math.abs(b.a[2]) <= 0.001 && lo[2] > -0.01) continue; // underside standing on the floor
       const u = (ax + 1) % 3, v = (ax + 2) % 3, n = [0, 0, 0]; n[ax] = s ? 1 : -1;
       const at = (x, y) => { const p = [0, 0, 0]; p[ax] = s ? hi[ax] : lo[ax]; p[u] = lo[u] + r + (d[u] - 2 * r) * x; p[v] = lo[v] + r + (d[v] - 2 * r) * y; return p; };
       const id = charts.length; chart(d[u], d[v], dens, (x, y) => [at(x, y), n]); F[ax + '' + s] = { id, u, v, n, at };
-      const st = [[0, 0], [1, 0], [1, 1], [0, 1]], uv = (p) => (m.fit ? [ax === 1 && s ? (hi[0] - p[0]) / d[0] : (p[0] - lo[0]) / d[0], (p[2] - lo[2]) / d[2]] : uvOf(b.mat, p, n, g, off));
+      const st = [[0, 0], [1, 0], [1, 1], [0, 1]], uv = (p) => (one ? one(p) : m.fit ? [ax === 1 && s ? (hi[0] - p[0]) / d[0] : (p[0] - lo[0]) / d[0], (p[2] - lo[2]) / d[2]] : uvOf(b.mat, p, n, g, off));
       for (const t of s ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]]) push(c, t.map((k) => at(...st[k])), n, t.map((k) => uv(at(...st[k]))), id, t.map((k) => st[k]), item);
     }
     if (r > 0) for (const [a0, a1] of [[0, 1], [0, 2], [1, 2]]) for (const s0 of [0, 1]) for (const s1 of [0, 1]) {
@@ -58,24 +59,37 @@ export function buildGeometry({ density = 36 } = {}) {
       for (const w of ends) { const p = [0, 0, 0], q = [0, 0, 0]; p[e] = q[e] = w; p[a0] = s0 ? hi[a0] : lo[a0]; p[a1] = s1 ? hi[a1] - r : lo[a1] + r; q[a0] = s0 ? hi[a0] - r : lo[a0] + r; q[a1] = s1 ? hi[a1] : lo[a1]; P.push([p, q]); }
       const V = [[P[0][0], A.n], [P[1][0], A.n], [P[1][1], B.n], [P[0][1], B.n]], edge = (w) => { const x = [0, 0]; x[A.u === e ? 0 : 1] = w; x[A.u === e ? 1 : 0] = s1; return x; }, st = [edge(0), edge(1), edge(1), edge(0)];
       const mid = A.n.map((v, i) => v + B.n[i]); let f = [[0, 1, 2], [0, 2, 3]]; const nn = cross(sub(V[1][0], V[0][0]), sub(V[2][0], V[0][0])); if (nn[0] * mid[0] + nn[1] * mid[1] + nn[2] * mid[2] < 0) f = f.map((t) => [t[0], t[2], t[1]]);
-      for (const t of f) push(c, t.map((k) => V[k][0]), t.map((k) => V[k][1]), t.map((k) => uvOf(b.mat, V[k][0], A.n, g, off)), A.id, t.map((k) => st[k]), item);
+      for (const t of f) push(c, t.map((k) => V[k][0]), t.map((k) => V[k][1]), t.map((k) => (one ? one(V[k][0]) : uvOf(b.mat, V[k][0], A.n, g, off))), A.id, t.map((k) => st[k]), item);
     }
   }
   // round and bent things: light is stored in their corners instead of the light map
   const crease = Math.cos((42 * Math.PI) / 180);
   function soup(level, layer, mat, tris, item, { grain, fine = 0.1, smooth = crease } = {}) {
-    const m = materials[mat]; let T = tris; if (!m) throw new Error('no finish called ' + mat);
+    const m = materials[mat], own = tris[0]?.[0].length > 3; let T = tris; if (!m) throw new Error('no finish called ' + mat);
     const done = [], todo = T.slice(); // halve long triangles until light can change along them
     while (todo.length) { const t = todo.pop(), L = [0, 1, 2].map((i) => len(sub(t[i], t[(i + 1) % 3]))), i = L.indexOf(Math.max(...L)); if (L[i] <= fine) { done.push(t); continue; } const a = t[i], b = t[(i + 1) % 3], c = t[(i + 2) % 3], m = mix(a, b, 0.5); todo.push([a, m, c], [m, b, c]); }
     T = done;
-    const at = new Map(), key = (p) => p.map((v) => Math.round(v * 5000)).join(), FN = T.map((t) => cross(sub(t[1], t[0]), sub(t[2], t[0])));
+    const at = new Map(), key = (p) => p.slice(0, 3).map((v) => Math.round(v * 5000)).join(), FN = T.map((t) => cross(sub(t[1], t[0]), sub(t[2], t[0])));
     T.forEach((t, i) => t.forEach((p) => { const k = key(p); (at.get(k) ?? at.set(k, []).get(k)).push(i); }));
     const c = chunk(level, layer, mat, 'corner'), g = m.wood || grain ? axisOf(grain, [0, 1, 2].map((k) => { let a = 1e9, b = -1e9; for (const t of T) for (const p of t) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); } return b - a; })) : undefined;
-    T.forEach((t, i) => { const f = unit(FN[i]); if (len(FN[i]) < 1e-10) return; const nn = t.map((p) => { const s = [0, 0, 0]; for (const j of at.get(key(p))) { const u = unit(FN[j]); if (u[0] * f[0] + u[1] * f[1] + u[2] * f[2] > smooth) for (const k of [0, 1, 2]) s[k] += FN[j][k]; } return unit(s); }); push(c, t, nn, t.map((p) => uvOf(mat, p, f, g)), -2, [[0, 0], [0, 0], [0, 0]], item); });
+    T.forEach((t, i) => { const f = unit(FN[i]); if (len(FN[i]) < 1e-10) return; const nn = t.map((p) => { const s = [0, 0, 0]; for (const j of at.get(key(p))) { const u = unit(FN[j]); if (u[0] * f[0] + u[1] * f[1] + u[2] * f[2] > smooth) for (const k of [0, 1, 2]) s[k] += FN[j][k]; } return unit(s); }); push(c, own ? t.map((p) => p.slice(0, 3)) : t, nn, t.map((p) => (own ? p.slice(3) : uvOf(mat, p, f, g))), -2, [[0, 0], [0, 0], [0, 0]], item); });
   }
   const rings = (R, close = [true, true]) => { const T = []; for (let j = 0; j + 1 < R.length; j++) for (let i = 0; i < R[j].length; i++) { const k = (i + 1) % R[j].length, [a, b, c, d] = [R[j][i], R[j][k], R[j + 1][k], R[j + 1][i]]; if (len(sub(a, b)) > 1e-6) T.push([a, b, c]); if (len(sub(c, d)) > 1e-6) T.push([a, c, d]); } const cap = (r, f) => { const m = r.reduce((s, p) => s.map((v, i) => v + p[i] / r.length), [0, 0, 0]); r.forEach((p, i) => { const q = r[(i + 1) % r.length]; T.push(f ? [m, p, q] : [m, q, p]); }); }; if (close[0]) cap(R[0], false); if (close[1]) cap(R[R.length - 1], true); return T; };
   const circle = (x, y, z, r, n) => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 6.28318), y + r * Math.sin((i / n) * 6.28318), z]);
   const shape = {
+    // one glazed tile bent along a stretch [from, to] of a line; profile: [out, height] from bottom to top, edges softly rounded
+    glaze: (s) => {
+      const at = (d) => { let k = 0, L = 0; for (; k + 2 < s.line.length; k++) { L = Math.hypot(s.line[k + 1][0] - s.line[k][0], s.line[k + 1][1] - s.line[k][1]); if (d <= L) break; d -= L; } const [a, b] = [s.line[k], s.line[k + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p: mix(a, b, d / l), k }; };
+      const W = s.to - s.from, e = [0, 0.0012, 0.004, 0.009].map((v) => Math.min(v, W * 0.2)), dip = [0.005, 0.0022, 0.0006, 0], cuts = new Map(); let run = 0;
+      for (const [i, v] of e.entries()) { cuts.set(+(s.from + v).toFixed(5), dip[i]); cuts.set(+(s.to - v).toFixed(5), dip[i]); }
+      s.line.forEach((q, i) => { if (i) run += Math.hypot(q[0] - s.line[i - 1][0], q[1] - s.line[i - 1][1]); if (run > s.from + e[3] && run < s.to - e[3]) cuts.set(+run.toFixed(5), 0); });
+      const D = [...cuts].sort((a, b) => a[0] - b[0]); if (s.lip) { D.unshift([s.from, s.lip]); D.push([s.to, s.lip]); } const n = s.line.length, nrm = (k) => { const [a, b] = [s.line[k], s.line[k + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; };
+      const out = (d) => { const { p, k } = at(d); let N = nrm(k); for (const j of [k - 1, k + 1]) if (j >= 0 && j < n - 1 && Math.hypot(...sub([...p, 0], [...s.line[Math.max(j, k)], 0])) < 2e-4) { const M = nrm(j), q = 1 + N[0] * M[0] + N[1] * M[1]; N = [(N[0] + M[0]) / q, (N[1] + M[1]) / q]; } return { p, N }; };
+      let h = 0; const H = s.profile.map((q, i) => (h += i ? Math.hypot(q[0] - s.profile[i - 1][0], q[1] - s.profile[i - 1][1]) : 0)), c = [s.cell % 4, Math.floor(s.cell / 4)], u = (t) => 0.012 + 0.976 * t;
+      const G = D.map(([d, dp]) => { const { p, N } = out(d), t = (d - s.from) / W; return s.profile.map(([o, z], i) => [p[0] + N[0] * (o - dp), p[1] + N[1] * (o - dp), z - (s.lid && i === s.profile.length - 1 ? dp * 0.6 : 0), (c[0] + u(t)) / 4, (c[1] + u(H[i] / h)) / 4]); }), T = [];
+      for (let i = 0; i + 1 < G.length; i++) for (let j = 0; j + 1 < s.profile.length; j++) { const q = [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]; if (len(sub(q[0], q[1])) > 1e-6) T.push([q[0], q[1], q[2]]); if (len(sub(q[2], q[3])) > 1e-6) T.push([q[0], q[2], q[3]]); }
+      return T;
+    },
     cyl: (s) => { const n = s.r > 0.03 ? 28 : 8; return rings([circle(...s.at, s.z0, s.r, n), circle(...s.at, s.z1, s.r1, n)]); },
     ball: (s) => rings(Array.from({ length: 13 }, (_, j) => { const a = -Math.PI / 2 + (Math.PI * j) / 12; return circle(s.at[0], s.at[1], s.at[2] + s.r * Math.sin(a), Math.max(1e-7, s.r * Math.cos(a)), 20); }), [false, false]),
     plate: (s) => { const m = s.outline.reduce((a, p) => [a[0] + p[0] / s.outline.length, a[1] + p[1] / s.outline.length], [0, 0]); return rings(s.layers.map(([d, k]) => s.outline.map((p) => [s.at[0] + m[0] + (p[0] - m[0]) * k, s.at[1] - d, s.at[2] + m[1] + (p[1] - m[1]) * k]))); },
@@ -127,10 +141,10 @@ export function buildGeometry({ density = 36 } = {}) {
       fresh();
       const s = { ...s0, mat: sw(s0.mat) }, sh = (p) => [p[0] + mv[0], p[1] + mv[1], ...p.slice(2)];
       if (s.t === 'box') { s.a = sh(s.a); s.b = sh(s.b); box(lev, layer, s, z, outside ? 8 : density, id); grow([s.a[0], s.a[1], s.a[2] + z]); grow([s.b[0], s.b[1], s.b[2] + z]); if (s.mat === 'strip') lights.push({ type: 'strip', a: [s.a[0], (s.a[1] + s.b[1]) / 2, s.a[2] + z - 0.004], b: [s.b[0], (s.a[1] + s.b[1]) / 2, s.a[2] + z - 0.004] }); }
-      else if (s.t === 'prism') { const poly = s.poly.map(sh); prism(lev, layer, { poly, z0: s.z0 + z, z1: s.z1 + z, side: () => s.mat, top: s.mat, bottom: s.mat }, density, id, { round: true, grain: s.grain, off: hash(s.z0 + it.id) }); poly.forEach((p) => { grow([...p, s.z0 + z]); grow([...p, s.z1 + z]); }); }
+      else if (s.t === 'prism') { const poly = s.poly.map(sh); prism(lev, layer, { poly, z0: s.z0 + z, z1: s.z1 + z, side: () => s.mat, top: s.mat, bottom: s.mat }, density, id, { round: true, lift: s.lift, grain: s.grain, off: hash(s.z0 + it.id) }); poly.forEach((p) => { grow([...p, s.z0 + z]); grow([...p, s.z1 + z]); }); }
       else {
-        const up = (p) => [p[0], p[1], p[2] + z], q = { ...s }; if (s.t === 'bar') { q.a = up(sh(s.a)); q.b = up(sh(s.b)); } else if (s.t === 'cyl') { q.at = sh(s.at); q.z0 += z; q.z1 += z; } else q.at = up(sh(s.at));
-        const T = shape[s.t](q); soup(lev, layer, s.mat, T, id, { grain: it.grain, fine: s.fine ?? (s.t === 'pillow' ? 0.2 : outside ? 1 : 0.16), smooth: s.t === 'pillow' ? 0.2 : crease }); T.flat().forEach(grow);
+        const up = (p) => [p[0], p[1], p[2] + z], q = { ...s }; if (s.t === 'bar') { q.a = up(sh(s.a)); q.b = up(sh(s.b)); } else if (s.t === 'glaze') { q.line = s.line.map(sh); q.profile = s.profile.map(([o, h]) => [o, h + z]); } else if (s.t === 'cyl') { q.at = sh(s.at); q.z0 += z; q.z1 += z; } else q.at = up(sh(s.at));
+        const T = shape[s.t](q); soup(lev, layer, s.mat, T, id, { grain: it.grain, fine: s.fine ?? (s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.08 : outside ? 1 : 0.16), smooth: s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.5 : crease }); T.flat().forEach(grow);
         if (s.mat === 'bulb') lights.push(s.t === 'cyl' ? { type: s.light ?? 'spot', at: [...q.at, q.z0 - 0.004], r: s.r } : { type: 'pendant', at: q.at, r: s.r }); if (s.mat === 'globe') lights.push({ type: 'nightglobe', at: q.at, r: s.r });
       }
     }

@@ -51,6 +51,57 @@ const resonator = (x, y, z) => {
     P('walnut', 0, nut + 0.015, round(0.03, 24), [[0, 1], [0.014, 1], [0.018, 0.9]]), ...[-1, 1].map((s) => bar('black', [x + s * 0.027, y - 0.01, z + nut - 0.008], [x + s * 0.027, y - F - 0.012, z + nut - 0.004], 0.008)),
   ];
 };
+/** The old kitchen stove as it stands, measured in the laser scan: fire tower to the east, warm bench to the west, front towards +y. */
+const tiledStove = () => {
+  const back = 4.34, out = []; let n = 0; const cell = () => (n++ * 7 + Math.floor(n / 16) * 3) % 16;
+  // outline from the wall around the front and back to the wall, seen from above against the clock
+  const around = (w, e, y, R) => [[e, back], ...arc(e - R, y - R, R, 0, 90, 10), ...arc(w + R, y - R, R, 90, 180, 10), [w, back]];
+  const long = (L) => L.reduce((s, q, i) => s + (i ? Math.hypot(q[0] - L[i - 1][0], q[1] - L[i - 1][1]) : 0), 0);
+  const soft = (z0, z1) => [[-0.005, z0], [-0.0022, z0 + 0.0012], [-0.0006, z0 + 0.004], [0, z0 + 0.009], [0, z1 - 0.009], [-0.0006, z1 - 0.004], [-0.0022, z1 - 0.0012], [-0.005, z1]];
+  const nose = (z0, z1, inn) => [[-0.05, z0], [-0.011, z0], [-0.003, z0 + 0.003], [0, z0 + 0.011], [0, z1 - 0.018], [-0.002, z1 - 0.01], [-0.007, z1 - 0.004], [-0.016, z1], [-inn, z1]], J = 0.0013;
+  const tile = (line, from, to, profile, o) => out.push({ t: 'glaze', mat: 'glaze', line, from: from + J, to: to - J, profile, cell: cell(), ...o });
+  const ledge = (L, cuts, z0, z1, inn) => { const all = [0, ...cuts, long(L)]; for (let i = 0; i + 1 < all.length; i++) tile(L, all[i], all[i + 1], nose(z0, z1, inn), { lid: true }); };
+  /** a row of tiles along a straight line; cuts in metres from its start */
+  const row = (line, cuts, z0, z1) => { for (let i = 0; i + 1 < cuts.length; i++) tile(line, cuts[i], cuts[i + 1], soft(z0 + J, z1 - J)); };
+  const corner = (cx, cy, R, a, z0, z1) => { const L = arc(cx, cy, R, a, a + 90, 10); tile(L, 0, long(L), soft(z0 + J, z1 - J), { lip: 0.024 }); };
+  const core = (w, e, y, z0, z1) => out.push(slab('grout', around(w + 0.002, e - 0.002, y - 0.002, 0.1), z0, z1, { lift: 0.006 }));
+  const tops = (x0, x1, y0, y1, nx, ny, z) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) out.push(box('glaze', x0 + ((x1 - x0) * i) / nx + J, y0 + ((y1 - y0) * j) / ny + J, z - 0.02, x0 + ((x1 - x0) * (i + 1)) / nx - J, y0 + ((y1 - y0) * (j + 1)) / ny - J, z, { cell: cell(), bevel: 0.003 })); };
+  const W = 1.7425, E = 3.115, F = 5.0475;
+  // foot, lower ledge, ash band, bench ledge
+  for (const [z0, z1, ash] of [[0, 0.155], [0.2225, 0.3825, true]]) {
+    core(W + 0.045, E - 0.045, 5.005, z0, z1); corner(E - 0.13, 4.92, 0.1, 0, z0, z1); corner(W + 0.13, 4.92, 0.1, 90, z0, z1);
+    const f = E - 0.13 - (W + 0.13); row([[E - 0.13, 5.005], [W + 0.13, 5.005]], ash ? [0, 0.02, 0.36, 0.445, 0.76, f] : [0, 0.14, 0.44, 0.76, f], z0, z1);
+    row([[E - 0.045, back], [E - 0.045, 4.92]], ash ? [0, 0.27, 0.58] : [0, 0.12, 0.43, 0.58], z0, z1); row([[W + 0.045, 4.92], [W + 0.045, back]], ash ? [0, 0.31, 0.58] : [0, 0.15, 0.46, 0.58], z0, z1);
+  }
+  const low = around(W, E, F, 0.125), side = F - 0.125 - back, bend = 0.1963, front = E - W - 0.25;
+  ledge(low, [0.33, side + bend + 0.06, side + bend + 0.4, side + bend + 0.73, side + bend + front - 0.04, side + bend * 2 + front + 0.24], 0.155, 0.2225, 0.06);
+  ledge(low, [0.24, side + bend + 0.03, side + bend + 0.37, side + bend + 0.7, side + bend + front - 0.09, side + bend * 2 + front + 0.2], 0.3825, 0.445, 0.125);
+  tops(W + 0.125, 2.285, back, F - 0.125, 2, 2, 0.4445); out.push(slab('grout', [[W + 0.06, back], [2.3, back], [2.3, F - 0.07], [W + 0.06, F - 0.07]], 0.39, 0.4425, { lift: 0.008 }));
+  // tower: six rows between tall rounded corners that stand a little proud
+  const w = 2.2775, e = 3.07, y = 5.0125, z = (k) => 0.445 + k * 0.1571, H = 1.3875;
+  core(w, e, y, 0.43, H); for (const k of [0, 2, 4]) { corner(2.99, 4.93, 0.1, 0, z(k), z(k + 2)); corner(2.36, 4.93, 0.1, 90, z(k), z(k + 2)); }
+  const face = [[2.99, y], [2.36, y]], west = [[w, 4.93], [w, back]], east = [[e, back], [e, 4.93]];
+  for (let k = 0; k < 6; k++) {
+    if (k > 1) row(face, k % 2 ? [0, 0.315, 0.63] : [0, 0.1575, 0.4725, 0.63], z(k), z(k + 1));
+    row(west, k % 2 ? [0, 0.16, 0.475, 0.59] : [0, 0.315, 0.59], z(k), z(k + 1)); row(east, k % 2 ? [0, 0.115, 0.43, 0.59] : [0, 0.275, 0.59], z(k), z(k + 1));
+  }
+  row(face, [0, 0.03], z(0), z(1)); row(face, [0, 0.03], z(1), z(2)); row(face, [0.03, 0.17, 0.27, 0.38], 0.722, z(2)); row(face, [0.38, 0.63], z(0), z(1)); row(face, [0.38, 0.63], z(1), z(2));
+  // cornice
+  const top = around(2.2375, 3.1125, 5.043, 0.115), s = 5.043 - 0.115 - back, b = 0.1806, f = 0.645;
+  ledge(top, [0.27, s + b + 0.1, s + b + 0.42, s + b * 2 + f + 0.05, s + b * 2 + f + 0.33], H, 1.462, 0.115); tops(2.3525, 2.9975, back, 4.928, 3, 2, 1.4615); out.push(slab('grout', [[2.29, back], [3.06, back], [3.06, 4.98], [2.29, 4.98]], 1.38, 1.4595, { lift: 0.008 }));
+  // steel doors for fire and ash: frame, leaf, strap with a star knob, catch and hinges
+  const door = (x0, x1, z0, z1, y, m) => {
+    const lx0 = x0 + 0.032, lx1 = x1 - 0.026, lz0 = z0 + m, lz1 = z1 - m, zs = lz0 + (lz1 - lz0) * 0.42, xk = (lx0 + lx1) / 2 + 0.005, st = (...a) => box('steel', ...a);
+    out.push(st(x0, y - 0.01, z0, x1, y + 0.012, z1, { bevel: 0.002 }), box('gap', lx0 - 0.003, y + 0.01, lz0 - 0.003, lx1 + 0.003, y + 0.0128, lz1 + 0.003, { bevel: 0 }), st(lx0, y + 0.012, lz0, lx1, y + 0.024, lz1, { bevel: 0.005 }));
+    out.push(st(x0 + 0.004, y + 0.034, zs - 0.009, x1 - 0.012, y + 0.04, zs + 0.009, { bevel: 0.002 }), st(x0 + 0.03, y + 0.01, zs - 0.012, x0 + 0.046, y + 0.052, zs + 0.028, { bevel: 0.003 }), st(x1 - 0.024, y + 0.01, zs - 0.012, x1 - 0.012, y + 0.04, zs + 0.012, { bevel: 0.002 }));
+    out.push(cyl('steel', x0 + 0.006, y + 0.045, zs - 0.026, zs + 0.012, 0.0085), cyl('steel', x1 - 0.018, y + 0.032, zs - 0.018, zs + 0.018, 0.006)); for (const h of [lz0 + 0.008, lz1 - 0.022]) out.push(cyl('steel', x1 - 0.016, y + 0.02, h, h + 0.016, 0.006));
+    const star = Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * 6.28318, q = 0.0195 + 0.0035 * Math.cos(a * 5); return [q * Math.cos(a), q * Math.sin(a)]; }), dot = Array.from({ length: 16 }, (_, i) => [0.008 * Math.cos((i / 16) * 6.28318), 0.008 * Math.sin((i / 16) * 6.28318)]);
+    // plates look towards -y, so the knob is laid out from its front face backwards
+    out.push(plate('steel', xk, y + 0.075, zs - 0.012, dot, [[0.0, 0.7], [0.002, 1], [0.036, 1]]), plate('steel', xk, y + 0.071, zs - 0.012, star, [[0, 0.8], [0.004, 0.98], [0.013, 1], [0.018, 0.8]]));
+  };
+  door(2.6125, 2.9575, 0.449, 0.72, y, 0.024); door(2.63, 2.96, 0.231, 0.376, 5.005, 0.02);
+  return out;
+};
 const nightstand = (n, x) => ({ id: `nightstand-${n}`, name: 'Nightstand', floor: 'N', model: 'nightstand', at: [x, 0.262, 0], build: [cyl('black', x, 0.2, 0.655, 0.67, 0.055), cyl('black', x, 0.2, 0.67, 0.74, 0.008), ball('globe', x, 0.2, 0.80, 0.075)] });
 const spots = (id, floor, z, list) => ({ id, name: 'Ceiling spots', floor, solid: false, build: list.flatMap(([x, y]) => [cyl('black', x, y, z - 0.012, z, 0.05), cyl('bulb', x, y, z - 0.0145, z - 0.0125, 0.035)]) });
 const tvShape = [[0.0, 3.86], [0.0, 3.43], [3.38, 3.43], ...arc(3.38, 3.83, 0.4, -90, 0), [3.78, 3.9], [3.46, 3.894], [2.2731, 3.8782], [1.786, 3.858]];
@@ -82,14 +133,14 @@ export const items = [
   // ---- kitchen
   { id: 'kitchen-west', name: 'Kitchen units by the window', floor: 'P', build: cupboard('walnut', [-0.03, 4.55, 0.0, 0.62, 6.76, 0.775], 'x+', 4, 1, { open: 0.6 }) },
   { id: 'kitchen-north', name: 'Kitchen units', floor: 'P', build: cupboard('walnut', [-0.04, 6.78, 0.0, 2.34, 7.395, 0.775], 'y-', 4) },
-  { id: 'kitchen-south', name: 'Kitchen units by the stove', floor: 'P', build: cupboard('walnut', [-0.02, 4.03, 0.0, 1.76, 4.53, 0.775], 'y+', 3) },
-  { id: 'worktop', name: 'White quartz worktop', floor: 'P', build: [box('quartz', -0.03, 4.03, 0.775, 1.77, 4.55, 0.812, { bevel: 0.002 }), box('quartz', -0.03, 4.55, 0.775, 0.64, 5.36, 0.812, { bevel: 0 }), box('quartz', -0.03, 5.82, 0.775, 0.64, 6.76, 0.812, { bevel: 0 }), box('quartz', -0.03, 5.36, 0.775, 0.12, 5.82, 0.812, { bevel: 0 }), box('quartz', 0.52, 5.36, 0.775, 0.64, 5.82, 0.812, { bevel: 0 }), box('quartz', -0.04, 6.76, 0.775, 2.34, 7.395, 0.812, { bevel: 0.002 }), box('quartz', -0.03, 4.86, 0.812, -0.012, 6.57, 0.985, { bevel: 0 })] },
+  { id: 'kitchen-south', name: 'Kitchen units by the stove', floor: 'P', build: cupboard('walnut', [-0.02, 4.03, 0.0, 1.735, 4.53, 0.775], 'y+', 3) },
+  { id: 'worktop', name: 'White quartz worktop', floor: 'P', build: [box('quartz', -0.03, 4.03, 0.775, 1.738, 4.55, 0.812, { bevel: 0.002 }), box('quartz', 1.7, 4.0301, 0.776, 1.786, 4.338, 0.8118, { bevel: 0 }), box('walnut', 1.735, 4.3, 0, 1.786, 4.338, 0.775, { grain: 'z' }), box('quartz', -0.03, 4.55, 0.775, 0.64, 5.36, 0.812, { bevel: 0 }), box('quartz', -0.03, 5.82, 0.775, 0.64, 6.76, 0.812, { bevel: 0 }), box('quartz', -0.03, 5.36, 0.775, 0.12, 5.82, 0.812, { bevel: 0 }), box('quartz', 0.52, 5.36, 0.775, 0.64, 5.82, 0.812, { bevel: 0 }), box('quartz', -0.04, 6.76, 0.775, 2.34, 7.395, 0.812, { bevel: 0.002 }), box('quartz', -0.03, 4.86, 0.812, -0.012, 6.57, 0.985, { bevel: 0 })] },
   { id: 'sink', name: 'Black sink and tap', floor: 'P', model: 'sinktap', at: [0.092, 5.59, 0.812], solid: false, build: [box('black', 0.12, 5.36, 0.62, 0.52, 5.82, 0.63, { bevel: 0 }), box('black', 0.11, 5.35, 0.62, 0.125, 5.83, 0.813, { bevel: 0 }), box('black', 0.515, 5.35, 0.62, 0.53, 5.83, 0.813, { bevel: 0 }), box('black', 0.12, 5.35, 0.62, 0.52, 5.365, 0.813, { bevel: 0 }), box('black', 0.12, 5.815, 0.62, 0.52, 5.83, 0.813, { bevel: 0 })] },
   { id: 'kitchen-tall', name: 'Tall kitchen units', floor: 'P', build: cupboard('walnut', [2.34, 6.78, 0, 3.495, 7.395, 2.445], 'y-', 2) },
   { id: 'kitchen-upper', name: 'Kitchen wall units', floor: 'P', build: [...cupboard('walnut', [-0.04, 6.95, 1.59, 2.34, 7.395, 2.445], 'y-', 4), box('strip', 0.05, 7.3, 1.584, 2.3, 7.315, 1.591, { bevel: 0 })] },
   { id: 'kitchen-shelf', name: 'Walnut shelf', floor: 'P', build: [box('walnut', -0.02, 4.03, 1.52, 1.76, 4.28, 1.59, { grain: 'x' }), box('strip', 0.05, 4.05, 1.514, 1.7, 4.065, 1.521, { bevel: 0 })] },
   { id: 'crockery', name: 'Bowls and jars', floor: 'P', solid: false, build: [cyl('ceramic', 0.32, 4.15, 1.59, 1.65, 0.045, 0.08), cyl('ceramic', 0.55, 4.15, 1.59, 1.72, 0.05), cyl('vase', 0.7, 4.16, 1.59, 1.81, 0.045, 0.03), cyl('pot', 1.02, 4.15, 1.59, 1.70, 0.06), cyl('ceramic', 1.35, 4.15, 1.59, 1.61, 0.1), cyl('ceramic', 1.35, 4.15, 1.61, 1.63, 0.1), box('walnut', 0.8, 7.33, 0.812, 1.16, 7.36, 1.06, { grain: 'z' }), cyl('pot', 1.4, 7.2, 0.812, 0.98, 0.06), cyl('vase', 1.56, 7.22, 0.812, 0.95, 0.05)] },
-  { id: 'tiled-stove', name: 'Tiled stove', floor: 'P', build: [box('stovetile', 1.77, 4.33, 0, 2.55, 5.13, 0.58, { bevel: 0.008 }), box('stovetile', 2.55, 4.35, 0, 3.30, 5.12, 1.56, { bevel: 0.008 }), box('iron', 2.72, 5.115, 0.72, 3.13, 5.14, 1.08), box('fireglass', 2.77, 5.138, 0.77, 3.08, 5.143, 1.03, { bevel: 0 }), box('iron', 2.72, 5.115, 0.3, 3.13, 5.135, 0.5), bar('iron', [2.8, 5.165, 1.055], [3.05, 5.165, 1.055], 0.012)] },
+  { id: 'tiled-stove', name: 'Tiled stove', floor: 'P', build: tiledStove() },
   spots('spots-kitchen', 'P', 2.445, [[1.3, 5.7], [2.9, 5.9], [1.3, 6.5]]),
   // ---- hall
   { id: 'shoe-cabinet', name: 'Shallow hall cabinet', floor: 'P', build: cupboard('walnut', [1.86, 9.19, 0, 3.195, 9.41, 1.9], 'y-', 3) },

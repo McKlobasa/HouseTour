@@ -79,10 +79,12 @@ const rooms = {}; for (const r of G.H.rooms) { const q = [[], []]; for (let i = 
 console.log(rooms);
 for (let s = 0; s < sets.length; s++) {
   const e = E[s]; for (const [j, from] of order2) for (const k of [0, 1, 2]) { let v = 0; for (const i of from) v += e[i * 3 + k]; e[j * 3 + k] = v / from.length; }
+  // a soft 3 x 3 pass takes out the dotted pattern along shadow edges
+  { const old = e.slice(0, W * Hh * 3); for (let i = W + 1; i < W * Hh - W - 1; i++) { if (!has[i] || owner[i] < 0) continue; const a = [0, 0, 0]; let w = 0; for (const [d, g] of [[0, 4], [-1, 2], [1, 2], [-W, 2], [W, 2], [-W - 1, 1], [-W + 1, 1], [W - 1, 1], [W + 1, 1]]) { const j = i + d; if (!has[j] || owner[j] !== owner[i]) continue; w += g; for (const k of [0, 1, 2]) a[k] += old[j * 3 + k] * g; } for (const k of [0, 1, 2]) e[i * 3 + k] = a[k] / w; } }
   const vals = []; for (let i = 0; i < W * Hh; i += 7) if (has[i]) vals.push(Math.max(e[i * 3], e[i * 3 + 1], e[i * 3 + 2])); vals.sort((a, b) => a - b);
   const R = Math.max(1, vals[Math.floor(vals.length * 0.9985)]); range.push(R); console.log(sets[s], 'middle', vals[vals.length >> 1].toFixed(3), 'brightest', R.toFixed(2));
   const px = Buffer.alloc(W * Hh * 3); for (let i = 0; i < W * Hh; i++) { const d = rnd() - 0.5; for (const k of [0, 1, 2]) px[((Hh - 1 - Math.floor(i / W)) * W + (i % W)) * 3 + k] = Math.min(255, Math.max(0, Math.round(Math.sqrt(Math.max(0, e[i * 3 + k]) / R) * 255 + d * 0.4))); }
-  await sharp(px, { raw: { width: W, height: Hh, channels: 3 } }).webp({ nearLossless: true, quality: 60, effort: 4 }).toFile(`data/new/built/light-${sets[s]}.webp`);
+  await sharp(px, { raw: { width: W, height: Hh, channels: 3 } }).webp({ nearLossless: true, quality: 80, effort: 4 }).toFile(`data/new/built/light-${sets[s]}.webp`);
   const vc = new Uint8Array(nV * 4), o0 = W * Hh; for (let i = 0; i < nV; i++) { let src = [i]; if (!ok[o0 + i]) { const g = nb[i].filter((j) => ok[o0 + j]); if (g.length) src = g; } for (const k of [0, 1, 2]) { let v = 0; for (const j of src) v += e[(o0 + j) * 3 + k]; vc[i * 4 + k] = Math.min(255, Math.round(Math.sqrt(Math.max(0, v / src.length) / R) * 255)); } } VC.push(vc);
 }
 // ---- geometry file: a JSON head, then packed numbers
