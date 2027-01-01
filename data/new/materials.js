@@ -25,6 +25,7 @@ export const materials = {
   olivebed: { name: 'Olive linen', map: 'linen', relief: 'linen_n', color: '#6d6b46', size: [0.06, 0.06], rough: 1, bump: 0.6 },
   curtain: { name: 'Olive curtain', map: 'linen', relief: 'linen_n', color: '#504f37', size: [0.06, 0.06], rough: 1, bump: 0.6 },
   linenwhite: { name: 'White linen', map: 'linen', relief: 'linen_n', color: '#f4f0e8', size: [0.06, 0.06], rough: 1, bump: 0.5 },
+  fleece: { name: 'Sheepskin', map: 'linen', relief: 'linen_n', color: '#efe5d3', size: [0.05, 0.05], rough: 1, bump: 1, sheen: '#fff3df' },
   rugblue: { name: 'Blue wool rug', map: 'linen', relief: 'linen_n', color: '#47566f', size: [0.12, 0.12], rough: 1, bump: 1 },
   // stone, ceramic, metal
   quartz: { name: 'White quartz worktop', map: 'cloud', color: '#f6f2ea', size: [1.1, 1.1], rough: 0.25 },
@@ -35,6 +36,7 @@ export const materials = {
   black: { name: 'Black metal', color: '#1d1c1b', rough: 0.42, metal: 0.3 },
   nickel: { name: 'Polished nickel', color: '#b3b4b6', rough: 0.12, metal: 1 },
   brass: { name: 'Brushed brass', color: '#b48a4c', rough: 0.34, metal: 1 },
+  brassmatt: { name: 'Satin brass', color: '#c0924f', rough: 0.5, metal: 0.3 },
   iron: { name: 'Cast iron', color: '#232221', rough: 0.55, metal: 0.4 },
   gap: { name: 'Shadow gap', color: '#0d0a08', rough: 1 },
   white: { name: 'White lacquer', color: '#ebe9e3', rough: 0.4 },

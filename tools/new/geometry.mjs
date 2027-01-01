@@ -94,6 +94,17 @@ export function buildGeometry({ density = 36 } = {}) {
     ball: (s) => rings(Array.from({ length: 13 }, (_, j) => { const a = -Math.PI / 2 + (Math.PI * j) / 12; return circle(s.at[0], s.at[1], s.at[2] + s.r * Math.sin(a), Math.max(1e-7, s.r * Math.cos(a)), 20); }), [false, false]),
     plate: (s) => { const m = s.outline.reduce((a, p) => [a[0] + p[0] / s.outline.length, a[1] + p[1] / s.outline.length], [0, 0]); return rings(s.layers.map(([d, k]) => s.outline.map((p) => [s.at[0] + m[0] + (p[0] - m[0]) * k, s.at[1] - d, s.at[2] + m[1] + (p[1] - m[1]) * k]))); },
     bar: (s) => { const x = unit(sub(s.b, s.a)), y = Math.abs(x[2]) > 0.95 ? [0, 1, 0] : unit(cross([0, 0, 1], x)), z = cross(x, y), R = [s.a, s.b].map((p) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => p.map((v, k) => v + (y[k] * i * s.w + z[k] * j * s.h) / 2))); return rings(R); },
+    // sheepskin lying on a bench and hanging over its front edge (towards +y); size: [width, length]
+    fleece: (s) => {
+      const [w, l] = s.size, n = 36, m = 110, R = 0.03, [cx, cy, top] = s.at, G = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m }, (_, j) => {
+        const u = i / n, a = (j / m) * 6.28318, c = Math.cos(a), q = Math.sin(a), legs = 1 + 0.07 * Math.cos(4 * a) * -1 + 0.025 * Math.sin(3 * a + 1) + 0.012 * Math.sin(11 * a), k = (legs * u) / Math.pow(c ** 4 + q ** 4, 0.2), x = (c * k * w) / 2, y = (q * k * l) / 2;
+        const tuft = 0.007 * Math.sin(x * 190 + 2 * Math.sin(y * 130)) * Math.sin(y * 170 + 2 * Math.sin(x * 110)) + 0.004 * Math.sin(x * 71 + y * 53), h = 0.002 + (0.03 + tuft) * Math.sqrt(1 - u ** 5);
+        const d = cy + y - s.edge, t = Math.max(0, Math.min(1.5708, d / R)), far = Math.max(0, d - R * 1.5708); // around the edge, then straight down
+        return d <= 0 ? [cx + x, cy + y, top + h] : [cx + x, s.edge + (R + h) * Math.sin(t) - R * 0.2 * (t / 1.5708), top - R + (R + h) * Math.cos(t) - far];
+      })), T = [];
+      for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const k = (j + 1) % m, p = [G[i][j], G[i][k], G[i + 1][k], G[i + 1][j]]; if (i) T.push([p[0], p[2], p[1]]); T.push([p[0], p[3], p[2]]); }
+      return T;
+    },
     pillow: (s) => { // plump in the middle, pinched at the seam
       const [w, h, d] = s.size, n = 14, G = [1, -1].map((f) => Array.from({ length: n + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i) => { const u = (i / n) * 2 - 1, v = (j / n) * 2 - 1, e = Math.pow(Math.max(0, (1 - u ** 4) * (1 - v ** 4)), 0.42), pin = 1 - 0.07 * (u * u * (1 - v * v) + v * v * (1 - u * u)) * 1.2; const wr = 1 + 0.05 * Math.sin(u * 7 + v * 3 + s.at[0] * 9) * e; return [(u * w * pin) / 2, (f * e * d * wr) / 2, ((v * pin + 1) * h) / 2 - 0.04 * h * (1 - u * u) * (v > 0 ? v : 0)]; })));
       const L = (s.lean * Math.PI) / 180, t = (s.turn * Math.PI) / 180, R = ([x, y, z]) => { const y1 = y * Math.cos(L) - z * Math.sin(L), z1 = y * Math.sin(L) + z * Math.cos(L); return [s.at[0] + x * Math.cos(t) - y1 * Math.sin(t), s.at[1] + x * Math.sin(t) + y1 * Math.cos(t), s.at[2] + z1 + Math.abs(Math.sin(L)) * d * 0.4]; }, T = [];
@@ -144,9 +155,9 @@ export function buildGeometry({ density = 36 } = {}) {
       else if (s.t === 'prism') { const poly = s.poly.map(sh); prism(lev, layer, { poly, z0: s.z0 + z, z1: s.z1 + z, side: () => s.mat, top: s.mat, bottom: s.mat }, density, id, { round: true, lift: s.lift, grain: s.grain, off: hash(s.z0 + it.id) }); poly.forEach((p) => { grow([...p, s.z0 + z]); grow([...p, s.z1 + z]); }); }
       else {
         const up = (p) => [p[0], p[1], p[2] + z], q = { ...s }; if (s.t === 'bar') { q.a = up(sh(s.a)); q.b = up(sh(s.b)); } else if (s.t === 'glaze') { q.line = s.line.map(sh); q.profile = s.profile.map(([o, h]) => [o, h + z]); } else if (s.t === 'cyl') { q.at = sh(s.at); q.z0 += z; q.z1 += z; } else q.at = up(sh(s.at));
-        const T = shape[s.t](q); soup(lev, layer, s.mat, T, id, { grain: it.grain, fine: s.fine ?? (s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.08 : outside ? 1 : 0.16), smooth: s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.5 : crease }); T.flat().forEach(grow);
+        const T = shape[s.t](q); soup(lev, layer, s.mat, T, id, { grain: it.grain, fine: s.fine ?? (s.t === 'pillow' ? 0.2 : s.t === 'glaze' ? 0.08 : outside ? 1 : 0.16), smooth: s.t === 'pillow' || s.t === 'fleece' ? 0.2 : s.t === 'glaze' ? 0.5 : crease }); T.flat().forEach(grow);
         if (s.light === 'wallstrip') lights.push({ type: 'wallstrip', a: q.a.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), b: q.b.map((v, k) => (k === 1 ? v + s.face * 0.004 : v)), r: s.face, m: len(sub(q.b, q.a)) });
-        if (s.mat === 'bulb' && s.light !== 'none') lights.push(s.t === 'cyl' ? { type: s.light ?? 'spot', at: [...q.at, q.z0 - 0.004], r: s.r } : { type: 'pendant', at: q.at, r: s.r }); if (s.mat === 'globe') lights.push({ type: 'nightglobe', at: q.at, r: s.r });
+        if (s.mat === 'bulb' && s.light !== 'none') lights.push(s.t === 'cyl' ? { type: s.light ?? 'spot', at: [...q.at, q.z0 - 0.004], r: s.r } : { type: 'pendant', at: q.at, r: s.r }); if (s.mat === 'globe') lights.push({ type: 'nightglobe', at: q.at, r: s.r, power: s.power });
       }
     }
     if (it.model) {
