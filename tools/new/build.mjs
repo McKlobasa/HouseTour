@@ -114,7 +114,7 @@ const meta = G.chunks.filter((c) => c.item.length).map((c) => {
   if (c.mode === 'corner') { m.day = add(steps(VC[0].slice(c.first * 4, (c.first + n) * 4), 4)); m.eve = add(steps(VC[1].slice(c.first * 4, (c.first + n) * 4), 4)); }
   return m;
 });
-const info = Buffer.from(JSON.stringify({ chunks: meta, names: G.names, range, rooms, doors: G.doors, mirrors: G.mirrors, glass: G.glass, solids: G.solidItems, options: G.options.map(({ id, name, on, group }) => ({ id, name, on, group })), shades: G.shades, lights: L.map((l) => ({ ...l })) }));
+const info = Buffer.from(JSON.stringify({ chunks: meta, names: G.names, range, rooms, doors: G.doors, mirrors: G.mirrors, glass: G.glass, solids: G.solidItems, options: G.options.map(({ id, name, on, group, head }) => ({ id, name, on, group, head })), shades: G.shades, lights: L.map((l) => ({ ...l })) }));
 const padded = Buffer.concat([info, Buffer.alloc((4 - (info.length % 4)) % 4, 32)]);
 fs.writeFileSync('data/new/built/geometry.bin.gz', zlib.gzipSync(Buffer.concat([i32([padded.length]), padded, ...bins]), { level: 9 }));
 for (const f of fs.readdirSync('data/new/built')) console.log(f, (fs.statSync('data/new/built/' + f).size / 1024).toFixed(0), 'KB');

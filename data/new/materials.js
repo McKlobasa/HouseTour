@@ -26,6 +26,8 @@ export const materials = {
   curtain: { name: 'Olive curtain', map: 'linen', relief: 'linen_n', color: '#504f37', size: [0.06, 0.06], rough: 1, bump: 0.6 },
   linenwhite: { name: 'White linen', map: 'linen', relief: 'linen_n', color: '#f4f0e8', size: [0.06, 0.06], rough: 1, bump: 0.5 },
   fleece: { name: 'Sheepskin', map: 'linen', relief: 'linen_n', color: '#efe5d3', size: [0.05, 0.05], rough: 1, bump: 1, sheen: '#fff3df' },
+  rugsand: { name: 'Sand-coloured wool rug', map: 'linen', relief: 'linen_n', color: '#b7a88f', size: [0.12, 0.12], rough: 1, bump: 1 },
+  matdark: { name: 'Dark doormat', map: 'linen', relief: 'linen_n', color: '#4b443b', size: [0.08, 0.08], rough: 1, bump: 1 },
   rugblue: { name: 'Blue wool rug', map: 'linen', relief: 'linen_n', color: '#47566f', size: [0.12, 0.12], rough: 1, bump: 1 },
   // stone, ceramic, metal
   quartz: { name: 'White quartz worktop', map: 'cloud', color: '#f6f2ea', size: [1.1, 1.1], rough: 0.25 },

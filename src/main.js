@@ -97,7 +97,7 @@ async function show(id) {
 function listOptions() {
   const list = $('#optlist'); let group; $('#opts').hidden = !rich.options.length; list.replaceChildren();
   for (const o of rich.options) {
-    if (o.group !== group) { group = o.group; if (group) { const h = document.createElement('b'); h.textContent = group; list.append(h); } }
+    const title = o.group ?? o.head; if (title !== group) { group = title; if (group) { const h = document.createElement('b'); h.textContent = group; list.append(h); } }
     const l = document.createElement('label'), c = document.createElement('input'); c.type = o.group ? 'radio' : 'checkbox'; if (o.group) c.name = o.group; c.checked = o.on; c.dataset.option = o.id;
     c.onchange = () => { rich.setOption(o.id, c.checked); rebuild(); rich.refresh(); const [x, y] = nav.push(me.x, me.y, me.z); me = { ...me, x, y }; dirty = true; }; l.append(c, o.name); list.append(l);
   }

@@ -204,8 +204,58 @@ const hallOpen = [
 ];
 
 
+// ---- ideas to try, all switched off at first
+const idea = (option, id, floor, name, build, o = {}) => ({ id: `${option}-${id}`, option, name, floor, build, ...o });
+const loose = { solid: false };
+/** fence of thin upright bars along a line, z0 to z1 */
+const fence = (mat, [x0, y0], [x1, y1], z0, z1, gap = 0.085) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / gap)), at = (i, z) => [x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n, z]; return [bar(mat, at(0, z1), at(n, z1), 0.022), bar(mat, at(0, z0), at(n, z0), 0.022), ...Array.from({ length: n + 1 }, (_, i) => bar(mat, at(i, i % n ? z0 : 0), at(i, z1), i % n ? 0.01 : 0.024))]; };
+/** books standing side by side along y, backs towards +x */
+const books = (x, y0, y1, z, h) => { const out = [], mats = ['burgundy', 'linenwhite', 'olivebed', 'rugblue', 'pot', 'coral', 'walnut']; let y = y0, i = 0; while (y < y1 - 0.05) { const w = 0.022 + ((i * 7) % 5) * 0.006, t = h - ((i * 5) % 4) * 0.022; out.push(box(mats[(i * 3) % 7], x, y, z, x + 0.17 - ((i * 3) % 3) * 0.01, y + w - 0.001, z + t, { bevel: 0.002 })); y += w; i++; } return out; };
+/** the same blind on a wall that faces -x */
+const shiftBlind = (x, ...q) => blind(0, ...q).map((p) => ({ ...p, a: [x - p.b[0], p.a[1], p.a[2]], b: [x - p.a[0], p.b[1], p.b[2]] }));
+/** roman blind hanging in folds on a wall that faces +x */
+const blind = (x, y0, y1, z0, z1, mat = 'olivebed') => [box(mat, x, y0, z1 - 0.06, x + 0.055, y1, z1, { bevel: 0.004 }), box(mat, x, y0 + 0.01, z0 + 0.12, x + 0.022, y1 - 0.01, z1 - 0.06, { bevel: 0 }), box(mat, x, y0 + 0.01, z0 + 0.06, x + 0.034, y1 - 0.01, z0 + 0.12, { bevel: 0.004 }), box(mat, x, y0 + 0.01, z0, x + 0.046, y1 - 0.01, z0 + 0.06, { bevel: 0.004 })];
+const ideas = [
+  // child's room: open shelf with toys at her height, low wardrobe, big rug, guard on the bed. Desk and chair wait until school.
+  idea('kidlow', 'rug', 'N', 'Soft rug, 220 x 160', [box('rugsand', 0.55, 4.95, 0, 2.75, 6.3, 0.02, { bevel: 0.006 })], loose),
+  idea('kidlow', 'shelf', 'N', 'Low open toy shelf', [...[-0.03, 0.4, 0.83, 1.24].map((x) => box('white', x, 7.06, 0, x + 0.02, 7.37, 0.62)), ...[0.04, 0.31, 0.62].map((z) => box('white', -0.03, 7.06, z - 0.02, 1.26, 7.37, z)), box('walnut', -0.035, 7.05, 0.62, 1.265, 7.37, 0.642, { grain: 'x' })]),
+  idea('kidlow', 'toys', 'N', 'Toys and boxes', [...[[0.03, 'pot'], [0.46, 'rust'], [0.89, 'olivebed']].map(([x, m]) => box(m, x, 7.09, 0.041, x + 0.32, 7.34, 0.23, { bevel: 0.012 })), box('coral', 0.06, 7.14, 0.311, 0.18, 7.26, 0.43), box('rugblue', 0.2, 7.16, 0.311, 0.3, 7.26, 0.41), ball('linenwhite', 0.58, 7.2, 0.39, 0.08), ...[0, 1, 2].map((i) => cyl(['coral', 'olivebed', 'rugblue'][i], 1.02, 7.2, 0.311 + i * 0.05, 0.36 + i * 0.05, 0.075 - i * 0.018)), ball('coral', 0.2, 7.2, 0.712, 0.07), cyl('vase', 1.02, 7.22, 0.642, 0.78, 0.05)], loose),
+  idea('kidlow', 'wardrobe', 'N', 'Low wardrobe', [...cupboard('white', [1.88, 4.35, 0.06, 2.78, 4.85, 1.3], 'y+', 2), box('black', 1.9, 4.36, 0, 2.76, 4.8, 0.06, { bevel: 0 }), box('walnut', 1.87, 4.345, 1.3, 2.79, 4.86, 1.322, { grain: 'x' })]),
+  idea('kidlow', 'guard', 'N', 'Guard on the bed', [bar('walnut', [2.3, 6.375, 0.78], [3.35, 6.375, 0.78], 0.025, 0.04), bar('walnut', [2.3, 6.375, 0.62], [3.35, 6.375, 0.62], 0.02, 0.03), ...[2.32, 2.825, 3.33].map((x) => bar('walnut', [x, 6.375, 0.25], [x, 6.375, 0.79], 0.03, 0.025))], loose),
+  // the empty room
+  { id: 'roomuse-bed', option: 'roomuse', name: 'Guest bed and daybed', floor: 'N', model: 'kidbed', at: [2.24, 0.52, 0], turn: 180, grain: 'x' },
+  idea('roomuse', 'cushions', 'N', 'Cushions', [pillow('olive', 1.75, 0.2, 0.55, 0.5, 0.45, 0.15, 14, 180), pillow('rust', 2.4, 0.2, 0.55, 0.45, 0.42, 0.15, 14, 176), pillow('olive', 2.95, 0.2, 0.55, 0.5, 0.45, 0.15, 14, 184)], loose),
+  idea('roomuse', 'desk', 'N', 'Desk by the window', [box('walnut', 0.02, 1.25, 0.72, 0.67, 2.65, 0.75, { grain: 'y' }), ...[1.29, 2.61].flatMap((y) => [bar('black', [0.08, y, 0], [0.08, y, 0.72], 0.03), bar('black', [0.61, y, 0], [0.61, y, 0.72], 0.03), bar('black', [0.08, y, 0.705], [0.61, y, 0.705], 0.03)])]),
+  { id: 'roomuse-chair', option: 'roomuse', name: 'Chair', floor: 'N', model: 'kidchair', at: [0.93, 1.9, 0], turn: 95 },
+  idea('roomuse', 'wardrobe', 'N', 'Wardrobe', cupboard('walnut', [2.77, 1.55, 0, 3.35, 3.2, 2.25], 'x-', 3)),
+  idea('roomuse', 'rug', 'N', 'Rug', [box('rugsand', 1.0, 1.25, 0, 2.5, 3.0, 0.02, { bevel: 0.006 })], loose),
+  // privacy and darkness for sleeping
+  { id: 'upcurtains-bedroom', option: 'upcurtains', name: 'Bedroom curtains', floor: 'N', solid: false, model: 'curtains', at: [7.325, 1.93, 0.004], turn: 180 },
+  idea('upcurtains', 'kid', 'N', "Blackout blind in the child's room", blind(-0.05, 4.78, 6.64, 1.74, 2.22), loose),
+  idea('upcurtains', 'room', 'N', 'Blackout blind', blind(0.0, 0.97, 2.82, 1.75, 2.23), loose),
+  idea('upcurtains', 'bath', 'N', 'Roman blind in the bathroom', shiftBlind(7.42, 4.42, 5.28, 1.72, 2.2, 'linenwhite'), loose),
+  // upper hall
+  idea('books', 'shelf', 'N', 'Low bookshelf, 28 cm deep', [...[5.6, 6.1, 6.6, 7.13].map((y) => box('walnut', 3.79, y, 0, 4.06, y + 0.02, 0.9, { grain: 'z' })), ...[0.06, 0.48].map((z) => box('walnut', 3.79, 5.6, z - 0.02, 4.06, 7.15, z, { grain: 'y' })), box('walnut', 3.78, 5.59, 0.9, 4.07, 7.16, 0.922, { grain: 'y' }), box('walnut', 3.78, 5.6, 0, 3.79, 7.15, 0.9, { grain: 'z', bevel: 0 })]),
+  idea('books', 'things', 'N', 'Books and baskets', [...books(3.83, 5.64, 6.02, 0.481, 0.27), ...books(3.83, 6.63, 7.05, 0.481, 0.28), ...books(3.83, 6.13, 6.5, 0.061, 0.3), ...[5.65, 6.66].map((y) => box('pot', 3.82, y, 0.061, 4.04, y + 0.4, 0.3, { bevel: 0.015 })), cyl('ceramic', 3.93, 6.35, 0.481, 0.66, 0.07, 0.05), cyl('vase', 3.92, 5.8, 0.922, 1.13, 0.055, 0.035)], loose),
+  // stairs
+  idea('gates', 'top', 'N', 'Child gate at the top of the stairs', fence('black', [4.915, 5.45], [4.915, 6.35], 0.06, 0.8), loose),
+  idea('gates', 'bottom', 'P', 'Child gate at the foot of the stairs', fence('black', [4.89, 6.45], [4.89, 7.36], 0.06, 0.8), loose),
+  idea('gates', 'rail', 'K', 'Handrail on the basement stairs', [bar('walnut', [4.75, 7.3, 0.97], [6.3, 7.3, 2.25], 0.04, 0.045), ...[0.1, 0.5, 0.9].map((t) => bar('black', [4.75 + 1.55 * t, 7.37, 0.93 + 1.28 * t], [4.75 + 1.55 * t, 7.3, 0.95 + 1.28 * t], 0.014))], loose),
+  // wood stove
+  idea('stoveguard', 'fence', 'P', 'Child guard', [...fence('black', [7.43, 2.93], [6.6, 2.93], 0.06, 0.75), ...fence('black', [6.6, 2.93], [6.6, 4.16], 0.06, 0.75), ...fence('black', [6.6, 4.16], [7.07, 4.16], 0.06, 0.75)]),
+  // living room
+  idea('coffee', 'rug', 'P', 'Wool rug, 240 x 145', [box('rugsand', 0.6, 1.75, 0, 3.0, 3.2, 0.02, { bevel: 0.006 })], loose),
+  idea('coffee', 'table', 'P', 'Round coffee tables', [slab('walnut', disc(0.36, 48).map(([x, y]) => [1.62 + x, 2.55 + y]), 0.37, 0.4, { grain: 'x' }), ...[60, 180, 300].map((a) => { const c = Math.cos((a * Math.PI) / 180), q = Math.sin((a * Math.PI) / 180); return bar('black', [1.62 + 0.27 * c, 2.55 + 0.27 * q, 0.02], [1.62 + 0.22 * c, 2.55 + 0.22 * q, 0.37], 0.022); }), slab('walnut', disc(0.22, 40).map(([x, y]) => [2.15 + x, 2.72 + y]), 0.46, 0.485, { grain: 'x' }), cyl('black', 2.15, 2.72, 0.035, 0.46, 0.014), cyl('black', 2.15, 2.72, 0.02, 0.035, 0.15), cyl('pot', 1.55, 2.6, 0.4, 0.5, 0.075, 0.06)]),
+  idea('sideboard', 'unit', 'P', 'Sideboard, 95 cm wide', [...cupboard('walnut', [3.37, 0.01, 0.16, 4.32, 0.4, 0.72], 'y+', 2), box('black', 3.42, 0.04, 0, 4.27, 0.34, 0.16, { bevel: 0 })]),
+  idea('sideboard', 'things', 'P', 'Bowl and vase', [cyl('ceramic', 3.68, 0.2, 0.72, 0.79, 0.07, 0.13), cyl('vase', 4.06, 0.19, 0.72, 0.98, 0.06, 0.04)], loose),
+  // hall and basement
+  idea('mat', 'mat', 'P', 'Doormat, 90 x 85', [box('matdark', 1.95, 7.87, 0, 2.85, 8.72, 0.012, { bevel: 0.003 })], loose),
+  idea('laundryshelf', 'shelf', 'K', 'Shelf with a hanging rail', [box('walnut', 3.68, 5.4, 1.5, 4.96, 5.7, 1.525, { grain: 'x' }), ...[3.85, 4.79].map((x) => box('black', x, 5.4, 1.46, x + 0.02, 5.66, 1.5)), bar('black', [3.72, 5.64, 1.44], [4.92, 5.64, 1.44], 0.018)], loose),
+  idea('laundryshelf', 'things', 'K', 'Baskets and detergent', [box('pot', 3.78, 5.43, 1.525, 4.1, 5.67, 1.7, { bevel: 0.015 }), box('linenwhite', 4.16, 5.43, 1.525, 4.48, 5.67, 1.7, { bevel: 0.015 }), cyl('white', 4.62, 5.54, 1.525, 1.73, 0.05), cyl('vase', 4.76, 5.54, 1.525, 1.7, 0.045)], loose),
+];
+
 // Ideas that can be switched on and off in the tour (button "Options"). Give every piece of an idea `option: '<id>'`.
-//   on: whether it shows at first   group: of the ideas in one group exactly one shows
+//   on: whether it shows at first   head: heading above a row of ideas   group: of the ideas in one group exactly one shows
 //   On a piece, unless: 'id' hides it while that idea is on.   shadow: [x0, y0, x1, y1, height], the surface it stands on, for its shadow
 // Good for furniture, units and decor. Walls, doors and lamps change the light of the whole room and cannot be an option.
 export const options = [
@@ -219,6 +269,16 @@ export const options = [
   { id: 'hallcalm', group: 'Entrance hall', name: 'A: closed wardrobe, bench for guests', on: true, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
   { id: 'hallslim', group: 'Entrance hall', name: 'B: shallow cabinets, widest passage', on: false, shadow: [1.87, 9.025, 4.66, 9.405, 0] },
   { id: 'hallopen', group: 'Entrance hall', name: 'C: long open bench with hooks', on: false, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
+  { id: 'kidlow', head: 'Ideas to try', name: 'Child\'s room for a toddler', on: false, floor: 'N', shadow: [-0.05, 4.4, 3.5, 7.37, 0.001] },
+  { id: 'roomuse', head: 'Ideas to try', name: 'Empty room as guest room and office', on: false, floor: 'N', shadow: [0.02, 0.01, 3.36, 3.7, 0.001] },
+  { id: 'upcurtains', head: 'Ideas to try', name: 'Curtains and blinds upstairs', on: false },
+  { id: 'books', head: 'Ideas to try', name: 'Low bookshelf in the upper hall', on: false, floor: 'N', shadow: [3.78, 5.55, 4.3, 7.25, 0.001] },
+  { id: 'gates', head: 'Ideas to try', name: 'Child gates, basement handrail', on: false },
+  { id: 'stoveguard', head: 'Ideas to try', name: 'Child guard around the wood stove', on: false },
+  { id: 'coffee', head: 'Ideas to try', name: 'Rug and coffee table', on: false, shadow: [0.5, 1.7, 3.2, 3.4, 0.001] },
+  { id: 'sideboard', head: 'Ideas to try', name: 'Sideboard by the dining table', on: false, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
+  { id: 'mat', head: 'Ideas to try', name: 'Doormat inside the front door', on: false },
+  { id: 'laundryshelf', head: 'Ideas to try', name: 'Shelf above the washing machine', on: false },
 ];
 export const items = [
   // ---- living and dining room
@@ -338,9 +398,9 @@ export const items = [
   sconce('lamp-room-1', 'N', 3.382, 1.0, 'x-'), sconce('lamp-room-2', 'N', 3.37, 2.3, 'x-'), sconce('lamp-room-3', 'N', 1.7, -0.022, 'y+'),
   { id: 'kid-bed', name: "Child's bed", floor: 'N', model: 'kidbed', at: [2.47, 6.885, 0], grain: 'x' },
   { id: 'kid-pillow', name: 'Pillow', floor: 'N', solid: false, build: [pillow('linenwhite', 3.2, 7.2, 0.545, 0.42, 0.6, 0.14, 86, 0)] },
-  { id: 'kid-rug', name: 'Blue rug', floor: 'N', solid: false, build: [box('rugblue', 1.45, 5.35, 0, 3.45, 6.3, 0.016, { bevel: 0.004 })] },
-  { id: 'kid-desk', name: 'White desk', floor: 'N', build: [box('white', -0.05, 6.78, 0.72, 1.24, 7.385, 0.75), box('white', 1.21, 6.8, 0, 1.24, 7.385, 0.72), box('white', -0.05, 6.8, 0, -0.02, 7.385, 0.72)] },
-  { id: 'kid-chair', name: 'Coral chair', floor: 'N', model: 'kidchair', at: [0.62, 6.62, 0], turn: 12 },
+  { id: 'kid-rug', unless: 'kidlow', name: 'Blue rug', floor: 'N', solid: false, build: [box('rugblue', 1.45, 5.35, 0, 3.45, 6.3, 0.016, { bevel: 0.004 })] },
+  { id: 'kid-desk', unless: 'kidlow', name: 'White desk', floor: 'N', build: [box('white', -0.05, 6.78, 0.72, 1.24, 7.385, 0.75), box('white', 1.21, 6.8, 0, 1.24, 7.385, 0.72), box('white', -0.05, 6.8, 0, -0.02, 7.385, 0.72)] },
+  { id: 'kid-chair', unless: 'kidlow', name: 'Coral chair', floor: 'N', model: 'kidchair', at: [0.62, 6.62, 0], turn: 12 },
   { id: 'kid-wall', name: 'Burgundy wall panels', floor: 'N', solid: false, build: [box('burgundy', -0.08, 7.375, 0, 3.57, 7.41, 0.97, { bevel: 0 }), box('burgundy', -0.08, 4.7, 0, -0.04, 7.38, 0.97, { bevel: 0 })] },
   // ---- basement: laundry by the stairs, heating and drying behind the small door. Heights are measured from the basement floor
   { id: 'cellar-light-1', name: 'LED batten', floor: 'K', solid: false, build: batten(3.8, 4.8, 6.25) },
@@ -366,6 +426,7 @@ export const items = [
   { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 3.9, -0.23, 11.8, 9.6, -0.06, { bevel: 0 }), box('pavers', -0.36, 7.72, -0.23, 1.52, 9.72, -0.06, { bevel: 0 })] },
   { id: 'garage', name: 'Neighbouring garage', floor: 'P', build: [box('exterior', -0.36, 9.75, -0.23, 4.38, 13.1, 2.5, { bevel: 0 })] },
   { id: 'balcony', name: 'Balcony', floor: 'N', build: [box('exterior', 7.7, -0.33, -0.25, 8.85, 3.86, -0.08, { bevel: 0 }), box('tile', 7.7, -0.33, -0.08, 8.85, 3.86, -0.06, { bevel: 0 }), ...[[[7.75, -0.3], [8.82, -0.3]], [[8.82, -0.3], [8.82, 3.83]], [[8.82, 3.83], [7.75, 3.83]]].flatMap(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.11); return [bar('black', [...a, 0.95], [...b, 0.95], 0.035), bar('black', [...a, 0.02], [...b, 0.02], 0.025), ...Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return bar('black', [x, y, i % n ? 0.02 : -0.06], [x, y, 0.95], i % n ? 0.012 : 0.035); })]; })] },
+  ...ideas,
 ];
 // Doors that open and close when tapped: hinge, other edge, height, and which way they turn (degrees). They turn the other way if you stand there.
 export const doors = [
