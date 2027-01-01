@@ -103,8 +103,9 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   }
   // window glass
   const gm = new THREE.MeshStandardMaterial({ color: '#dfe9ea', roughness: 0.02, transparent: true, opacity: 0.07, depthWrite: false, envMapIntensity: 1.2 });
+  const frosted = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.94 }); // privacy glass: lets light in, shows nothing
   for (const g of info.glass) { const xs = g.poly.map((p) => p[0]), ys = g.poly.map((p) => p[1]), a = g.poly[0], b = g.poly[1], c = g.poly[2], L1 = Math.hypot(b[0] - a[0], b[1] - a[1]), L2 = Math.hypot(c[0] - b[0], c[1] - b[1]), [u, L] = L1 > L2 ? [[b[0] - a[0], b[1] - a[1]], L1] : [[c[0] - b[0], c[1] - b[1]], L2];
-    const m = new THREE.Mesh(new THREE.BoxGeometry(L, g.z1 - g.z0, Math.min(L1, L2)), gm); m.position.set(xs.reduce((s, v) => s + v / 4, 0), (g.z0 + g.z1) / 2, -ys.reduce((s, v) => s + v / 4, 0)); m.rotation.y = Math.atan2(u[1], u[0]); m.userData = { level: g.level, kind: '' }; world.add(m); }
+    const m = new THREE.Mesh(new THREE.BoxGeometry(L, g.z1 - g.z0, Math.min(L1, L2)), g.frost ? frosted : gm); m.position.set(xs.reduce((s, v) => s + v / 4, 0), (g.z0 + g.z1) / 2, -ys.reduce((s, v) => s + v / 4, 0)); m.rotation.y = Math.atan2(u[1], u[0]); m.userData = { level: g.level, kind: '' }; world.add(m); }
   // mirrors
   const outline = (m, dx = 0) => { const w = m.w / 2, h = m.h / 2, r = Math.min(m.round ?? 0, w * 0.98), s = new THREE.Shape(), X = (x) => x + dx; s.moveTo(X(-w + r), -h); s.lineTo(X(w - r), -h); if (r) s.absarc(X(w - r), -h + r, r, -Math.PI / 2, 0); s.lineTo(X(w), h - r); if (r) s.absarc(X(w - r), h - r, r, 0, Math.PI / 2); s.lineTo(X(-w + r), h); if (r) s.absarc(X(-w + r), h - r, r, Math.PI / 2, Math.PI); s.lineTo(X(-w), -h + r); if (r) s.absarc(X(-w + r), -h + r, r, Math.PI, Math.PI * 1.5); return s; };
   // mirrors side by side on one wall show one and the same picture, so they are drawn together
@@ -128,7 +129,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   for (const l of info.lights) if (/globe|pendant/.test(l.type)) { const s = new THREE.Sprite(halo); s.position.set(l.at[0], l.at[2], -l.at[1]); s.scale.setScalar(l.type === 'pendant' ? 0.55 : l.r * 6); s.userData = { level: l.at[2] > 2.6 ? 'N' : 'P', kind: 'halo' }; world.add(s); }
 
   // ideas that can be switched on and off, each with the shadow it throws on the surface below
-  const options = (info.options ?? []).map((o) => ({ ...o })); try { const kept = JSON.parse(localStorage.getItem('house-options') ?? '{}'); for (const o of options) if (o.id in kept) o.on = !!kept[o.id]; } catch { /* no storage: start with the planned choice */ }
+  const options = (info.options ?? []).map((o) => ({ ...o })); try { const now = localStorage.getItem('house-options-2'), kept = JSON.parse(now ?? localStorage.getItem('house-options') ?? '{}'); for (const o of options) if (o.id in kept && (now || !o.head)) o.on = !!kept[o.id]; /* the ideas start switched on since January 2027, whatever was kept before */ } catch { /* no storage: start with the planned choice */ }
   for (const g of new Set(options.map((o) => o.group).filter(Boolean))) { const all = options.filter((o) => o.group === g), one = all.find((o) => o.on) ?? all[0]; for (const o of all) o.on = o === one; }
   const shades = (info.shades ?? []).map((q) => {
     const maps = ['day', 'evening'].map((k) => { const s = atob(q[k]), d = new Uint8Array(q.w * q.h * 4); for (let i = 0; i < s.length; i++) { const v = s.charCodeAt(i) / 255; (k === 'day' ? [1, 1, 1] : [0.8, 1, 1.3]).forEach((p, j) => { d[i * 4 + j] = 255 * v ** p; }); /* lamp light turns warmer where it gets darker */ d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, q.w, q.h); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }), [x0, y0, x1, y1, z] = q.box;
@@ -152,7 +153,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   const around = makeSurroundings({ renderer, scene, world, H, U, blocks, mirrors: () => mirrors, doorsShut: (me) => closed(doors, me) });
   const tune = () => {
     const e = evening; renderer.toneMappingExposure = exposure; U.uEve.value = e; U.uOut.value = (e ? 1.1 : 1.15) / exposure * (e ? 1.6 : 1);
-    U.uMid.value = mid * 0.9; filler.material.color.set('#d1cdc5').multiplyScalar(U.uMid.value / Math.PI); for (const m of cache.values()) if (m.userData.glow) m.emissiveIntensity = m.userData.glow[e] / exposure;
+    frosted.color.set(e ? '#6f6557' : '#e9efee').multiplyScalar((e ? 0.5 : 0.95) / exposure); U.uMid.value = mid * 0.9; filler.material.color.set('#d1cdc5').multiplyScalar(U.uMid.value / Math.PI); for (const m of cache.values()) if (m.userData.glow) m.emissiveIntensity = m.userData.glow[e] / exposure;
     sky.color.setRGB(...(e ? [0.10, 0.12, 0.2] : [1.25, 1.25, 1.22])).multiplyScalar(1 / exposure); cap.material.color.set('#5e94cf').multiplyScalar((e ? 0.12 : 1.2) / exposure);
     sun.intensity = e ? 0 : D.power * 0.42; /* a camera would burn out at full sun; the stored light keeps the full amount */ for (const m of shades) m.material.map = m.userData.maps[e]; halo.opacity = e ? 0.34 : 0; gm.opacity = e ? 0.12 : 0.07;
   };
@@ -170,7 +171,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     options,
     /** is this piece switched off? */
     off(o) { const d = o.userData ?? o, n = d.opt; return (!!n && !options[n - 1].on) || (!!d.not && options.some((q, i) => q.on && (d.not >> (i + 1)) & 1)); },
-    setOption(id, on) { const it = options.find((o) => o.id === id); if (it.group && on) for (const o of options) if (o.group === it.group) o.on = false; it.on = on; try { localStorage.setItem('house-options', JSON.stringify(Object.fromEntries(options.map((o) => [o.id, o.on])))); } catch { /* not kept */ } },
+    setOption(id, on) { const it = options.find((o) => o.id === id); if (it.group && on) for (const o of options) if (o.group === it.group) o.on = false; it.on = on; try { localStorage.setItem('house-options-2', JSON.stringify(Object.fromEntries(options.map((o) => [o.id, o.on])))); } catch { /* not kept */ } },
     /** reflections are taken again after an idea came or went */
     refresh() { around.forget(); },
     /** jump to a spot: brightness and reflections of that place at once */

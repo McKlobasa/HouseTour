@@ -169,6 +169,13 @@ const SHOES = 0.22, HB = 9.405, HT = 2.43, hall = (id, option, name, build, o = 
 /** hanging cabinet with doors; stop: how deep shoes can slide under it */
 const hung = (mat, x0, x1, depth, n, z0 = SHOES, z1 = HT) => [...cupboard(mat, [x0, HB - depth, z0, x1, HB, z1], 'y-', n), ...(z0 === SHOES ? [box('black', x0, HB - depth + 0.33, 0, x1, HB, SHOES, { bevel: 0 })] : [])];
 const hook = (x, z) => [cyl('brass', x, HB - 0.022, z - 0.018, z + 0.018, 0.018), bar('brass', [x, HB - 0.022, z], [x, HB - 0.065, z + 0.006], 0.011), ball('brass', x, HB - 0.07, z + 0.008, 0.014)];
+/** hook on any wall. side: 'y+' or 'y-', where the room is. towel: finish of a towel hanging on it */
+const wallHook = (x, y, z, side, towel, w = 0.16, l = 0.6) => { const k = side === 'y+' ? 1 : -1, Y = (d) => y + k * d, slabOf = (m, x0, d0, z0, x1, d1, z1) => box(m, x0, Math.min(Y(d0), Y(d1)), z0, x1, Math.max(Y(d0), Y(d1)), z1, { bevel: 0.004, grain: 'z' }); return [
+  slabOf('black', x - 0.018, -0.015, z - 0.018, x + 0.018, 0.008, z + 0.018), bar('black', [x, Y(0.004), z], [x, Y(0.05), z + 0.004], 0.011), ball('black', x, Y(0.052), z + 0.006, 0.012),
+  ...(towel ? [slabOf(towel, x - w / 2, 0.018, z - l, x + w / 2, 0.032, z + 0.004), slabOf(towel, x - w * 0.42, 0.032, z - l * 0.8, x + w * 0.42, 0.043, z + 0.01)] : [])]; };
+/** double wall socket. side: 'y+' or 'y-', where the room is */
+const socket = (x, y, z, side) => { const k = side === 'y+' ? 1 : -1, dots = (m, u, h, r, d, n = 20) => plate(m, x + u, y, z + h, disc(r, n), k > 0 ? [[-d, 0.97], [-d + 0.001, 1], [0.004, 1]] : [[-0.004, 1], [d - 0.001, 1], [d, 0.97]]);
+  return [box('white', x - 0.076, Math.min(y - k * 0.012, y + k * 0.009), z - 0.04, x + 0.076, Math.max(y - k * 0.012, y + k * 0.009), z + 0.04, { bevel: 0.002 }), ...[-0.036, 0.036].flatMap((u) => [dots('gap', u, 0, 0.0215, 0.0095), dots('white', u, 0, 0.0195, 0.0102), ...[-0.0095, 0.0095].map((q) => dots('gap', u + q, 0, 0.003, 0.0108, 8))])]; };
 /** bench with drawers and a cushion between side panels, hooks for grown-ups at 1.75 m and for a child at 1.0 m, cupboard above */
 const niche = (x0, x1, depth, front, guests, kids) => [
   ...hung(front, x0, x1, depth, 2, SHOES, 0.39), box('walnut', x0, HB - depth, 0.39, x1, HB, 0.415, { grain: 'x', bevel: 0.003 }), slab('olive', rounded(x0 + 0.03, HB - depth + 0.015, x1 - 0.03, HB - 0.03, 0.03), 0.415, 0.46),
@@ -215,7 +222,7 @@ const paintings = art.flatMap(([m, name, w, h, w2, h2, w3, h3]) => [['entrance',
 // Prints along the stairs, rising with the steps. Swap print1 to print3 in materials.js for photos.
 const stairPrints = { id: 'stair-prints', name: 'Framed prints', floor: 'P', solid: false, build: [5.1, 5.52, 5.94, 6.36, 5.31, 5.73, 6.15].flatMap((x, i) => print(`print${(i % 3) + 1}`, x, 1.68 + 0.84 * (x - 4.93) + (i > 3 ? 0.6 : 0), 7.3925 + (x - 4.9) * 0.0038)) };
 
-// ---- ideas to try, all switched off at first
+// ---- ideas, each with its own switch
 const idea = (option, id, floor, name, build, o = {}) => ({ id: `${option}-${id}`, option, name, floor, build, ...o });
 const loose = { solid: false };
 /** fence of thin upright bars along a line, z0 to z1 */
@@ -280,16 +287,16 @@ export const options = [
   { id: 'hallcalm', group: 'Entrance hall', name: 'A: closed wardrobe, bench for guests', on: true, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
   { id: 'hallslim', group: 'Entrance hall', name: 'B: shallow cabinets, widest passage', on: false, shadow: [1.87, 9.025, 4.66, 9.405, 0] },
   { id: 'hallopen', group: 'Entrance hall', name: 'C: long open bench with hooks', on: false, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
-  { id: 'kidlow', head: 'Ideas to try', name: 'Child\'s room for a toddler', on: false, floor: 'N', shadow: [-0.05, 4.4, 3.5, 7.37, 0.001] },
-  { id: 'roomuse', head: 'Ideas to try', name: 'Empty room as guest room and office', on: false, floor: 'N', shadow: [0.02, 0.01, 3.36, 3.7, 0.001] },
-  { id: 'upcurtains', head: 'Ideas to try', name: 'Curtains and blinds upstairs', on: false },
-  { id: 'books', head: 'Ideas to try', name: 'Low bookshelf in the upper hall', on: false, floor: 'N', shadow: [3.78, 5.55, 4.3, 7.25, 0.001] },
-  { id: 'gates', head: 'Ideas to try', name: 'Child gates, basement handrail', on: false },
-  { id: 'stoveguard', head: 'Ideas to try', name: 'Child guard around the wood stove', on: false },
-  { id: 'coffee', head: 'Ideas to try', name: 'Rug and coffee table', on: false, shadow: [0.5, 1.7, 3.2, 3.4, 0.001] },
-  { id: 'sideboard', head: 'Ideas to try', name: 'Sideboard by the dining table', on: false, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
-  { id: 'mat', head: 'Ideas to try', name: 'Doormat inside the front door', on: false },
-  { id: 'laundryshelf', head: 'Ideas to try', name: 'Shelf above the washing machine', on: false },
+  { id: 'kidlow', head: 'Ideas', name: 'Child\'s room for a toddler', on: true, floor: 'N', shadow: [-0.05, 4.4, 3.5, 7.37, 0.001] },
+  { id: 'roomuse', head: 'Ideas', name: 'Empty room as guest room and office', on: true, floor: 'N', shadow: [0.02, 0.01, 3.36, 3.7, 0.001] },
+  { id: 'upcurtains', head: 'Ideas', name: 'Curtains and blinds upstairs', on: true },
+  { id: 'books', head: 'Ideas', name: 'Low bookshelf in the upper hall', on: true, floor: 'N', shadow: [3.78, 5.55, 4.3, 7.25, 0.001] },
+  { id: 'gates', head: 'Ideas', name: 'Child gates, basement handrail', on: true },
+  { id: 'stoveguard', head: 'Ideas', name: 'Child guard around the wood stove', on: true },
+  { id: 'coffee', head: 'Ideas', name: 'Rug and coffee table', on: true, shadow: [0.5, 1.7, 3.2, 3.4, 0.001] },
+  { id: 'sideboard', head: 'Ideas', name: 'Sideboard by the dining table', on: true, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
+  { id: 'mat', head: 'Ideas', name: 'Doormat inside the front door', on: true },
+  { id: 'laundryshelf', head: 'Ideas', name: 'Shelf above the washing machine', on: true },
   ...Object.entries(places).flatMap(([place, { group, first }]) => art.map(([m, name]) => ({ id: place + m, group, name, on: m === first }))),
 ];
 export const items = [
@@ -328,7 +335,12 @@ export const items = [
   { id: 'pendant-sink', name: 'Pendant lamp above the sink', floor: 'P', solid: false, build: [cyl('black', 0.34, 5.59, 1.88, 2.43, 0.003), cyl('brass', 0.34, 5.59, 2.42, 2.445, 0.045), cyl('brass', 0.34, 5.59, 1.712, 1.87, 0.135, 0.04), cyl('brass', 0.34, 5.59, 1.87, 1.895, 0.018), { ...cyl('bulb', 0.34, 5.59, 1.706, 1.71, 0.1), light: 'pendant' }] },
   // wall lamp by the tiled stove: opal globe in front of a large brass disc
   { id: 'lamp-stove', name: 'Brass disc wall lamp', floor: 'P', solid: false, build: [plate('brassmatt', 2.03, 4.385, 1.76, disc(0.21), [[0, 0.975], [0.003, 1], [0.014, 1]]), bar('brass', [2.03, 4.34, 1.76], [2.03, 4.42, 1.76], 0.03), { ...ball('globe', 2.03, 4.485, 1.76, 0.08), power: 1.7 }] },
-  { id: 'kitchen-west', name: 'Kitchen units by the window', floor: 'P', build: cupboard('walnut', [-0.03, 4.43, 0.0, 0.62, 6.76, TOP - 0.037], 'x+', 4, 1, { open: 0.6 + LIFT }) },
+// from left to right: end panel, dishwasher, sink, waste bins, bottles. Water and drain of the dishwasher share the connection of the sink.
+  { id: 'kitchen-west', name: 'Kitchen units by the window', floor: 'P', build: [box('walnut', -0.03, 4.43, 0, 0.62, 4.548, TOP - 0.037, { grain: 'z' }), ...cupboard('walnut', [-0.03, 5.15, 0, 0.62, 6.03, TOP - 0.037], 'x+', 2, 1, { open: 0.6 + LIFT }), ...cupboard('walnut', [-0.03, 6.48, 0, 0.62, 6.76, TOP - 0.037], 'x+', 1)] },
+  { id: 'dishwasher', name: 'Dishwasher, 60 cm, built in', floor: 'P', build: [...cupboard('walnut', [-0.03, 4.55, 0, 0.62, 5.15, 0.79], 'x+', 1), box('fireglass', 0.5, 4.552, 0.794, 0.619, 5.148, TOP - 0.039, { bevel: 0.002 }), box('black', -0.03, 4.552, 0.79, 0.5, 5.148, TOP - 0.037, { bevel: 0 }), box('nickel', 0.618, 5.06, 0.82, 0.6205, 5.085, 0.835, { bevel: 0 })] },
+  { id: 'waste-bins', name: 'Pull-out waste bins, 45 cm, beside the sink', floor: 'P', build: [...cupboard('walnut', [-0.03, 6.03, 0, 0.62, 6.48, TOP - 0.037], 'x+', 1)] },
+  // two double sockets for the small appliances, one beside the hob. Centre 23 cm above the worktop
+  { id: 'kitchen-sockets', name: 'Double sockets', floor: 'P', solid: false, build: [...socket(0.58, 4.007, TOP + 0.23, 'y+'), ...socket(1.03, 4.014, TOP + 0.23, 'y+'), ...socket(0.5, 7.397, TOP + 0.23, 'y-')] },
   // right of the sink: units, induction hob with the oven below, drawers, then the two-door fridge
   { id: 'kitchen-north', unless: 'ovenfridge', name: 'Kitchen units', floor: 'P', build: [...cupboard('walnut', [-0.04, 6.78, 0, 1.05, 7.395, TOP - 0.037], 'y-', 2), ...cupboard('walnut', [1.65, 6.78, 0, 2.46, 7.395, TOP - 0.037], 'y-', 1, 3)] },
   // three places for the oven, one at a time. Raised, its lower edge is at 80 cm, so a tray slides out at the height of the worktop.
@@ -370,15 +382,20 @@ export const items = [
   washes('light-cabinet', 'LED strip under the hall cabinets', 'P', [[[1.95, 9.09, 0.214], [4.5, 9.09, 0.214], 'down', 0.55]], { ceiling: false }),
   pictureLight('light-entrance', 2.5, 3.26, 7.7305, 2.29, 1), sconce('lamp-hall-2', 'P', 5.6, 7.7315, 'y+'), sconce('lamp-hall-3', 'P', 6.25, 9.482, 'y-'), sconce('lamp-hall-4', 'P', 3.688, 6.98, 'x+'),
   // ---- separate WC
-  washes('light-wc', 'LED strips in the WC', 'P', [[[6.86, 9.68, 0.831], [6.86, 10.76, 0.831], 'up', 0.9], [[4.85, 10.73, 2.06], [5.35, 10.73, 2.06], 'y-', 1.3]], { ceiling: false }),
-  { id: 'wc-box', name: 'Cistern box', floor: 'P', build: [box('cement', 6.755, 9.65, 0, 6.9, 10.785, 0.8, { bevel: 0 }), box('walnut', 6.745, 9.65, 0.8, 6.9, 10.785, 0.825, { grain: 'y' })] },
+  washes('light-wc', 'LED strips in the WC', 'P', [[[6.738, 9.68, 0.786], [6.738, 10.76, 0.786], 'down', 0.9], [[4.85, 10.73, 2.06], [5.35, 10.73, 2.06], 'y-', 1.3]], { ceiling: false }),
+  { id: 'wc-box', name: 'Cistern box', floor: 'P', build: [box('cement', 6.755, 9.65, 0, 6.9, 10.785, 0.8, { bevel: 0 }), box('walnut', 6.71, 9.65, 0.8, 6.9, 10.785, 0.825, { grain: 'y' }), box('walnut', 6.71, 9.65, 0.772, 6.722, 10.785, 0.8, { grain: 'y' }) /* lip in front of the LED strip */] },
   { id: 'wc', name: 'Wall-hung toilet', floor: 'P', model: 'toilet', at: [6.487, 10.196, 0.072] },
   { id: 'wc-flush', name: 'Flush plate', floor: 'P', solid: false, model: 'flush', at: [6.753, 10.196, 0.6] },
   { id: 'wc-paper', name: 'Paper holder', floor: 'P', solid: false, model: 'paper', at: [6.42, 10.712, 0.72] },
   { id: 'wc-cabinet', name: 'Washbasin cabinet', floor: 'P', build: cupboard('walnut', [4.715, 10.34, 0.44, 5.5, 10.785, 0.742], 'y-', 1) },
   { id: 'wc-basin', name: 'Washbasin and tap', floor: 'P', model: 'basin', at: [5.1, 10.555, 0.484], solid: false },
   { id: 'wc-mirror', name: 'Oval mirror', floor: 'P', solid: false, model: 'mirror', at: [5.1, 10.768, 1.13], mirror: { at: [5.1, 10.758, 1.5565], face: 'y-', w: 0.485, h: 0.815, round: 0.22 } },
+  { id: 'wc-store', name: 'Shallow cabinet, 15 cm deep', floor: 'P', build: cupboard('walnut', [5.9, 9.635, 1.25, 6.6, 9.79, 2.1], 'y+', 2) },
+  { id: 'wc-hooks', name: 'Towel hooks', floor: 'P', solid: false, build: [...wallHook(5.7, 9.643, 1.35, 'y+', 'linenwhite', 0.14, 0.42), ...wallHook(5.82, 9.645, 1.35, 'y+')] },
   // ---- bathroom
+  { id: 'bath-hooks', name: 'Towel hooks', floor: 'P', solid: false, build: [[6.28, 'linenwhite'], [6.44], [6.6, 'olivebed'], [6.76]].flatMap(([x, m]) => wallHook(x, 10.935 - (x - 6.18) * 0.021, 1.75, 'y+', m, 0.17, 0.85)) },
+  // at the dry end of the bathtub, away from the shower
+  { id: 'bath-store', name: 'Bathroom cabinet with a towel shelf, 18 cm deep', floor: 'P', build: [...cupboard('walnut', [4.8, 10.95, 1.35, 5.37, 11.14, 2.1], 'y+', 2), box('walnut', 4.8, 10.95, 1.02, 5.37, 11.14, 1.04, { grain: 'x' }), ...[4.8, 5.352].map((x) => box('walnut', x, 10.95, 1.04, x + 0.018, 11.14, 1.35, { grain: 'z' })), ...[[4.84, 'linenwhite'], [5.1, 'olivebed']].flatMap(([x, m]) => [0, 1, 2].map((i) => box(m, x, 10.97, 1.041 + i * 0.062, x + 0.22, 11.12, 1.1 + i * 0.062, { bevel: 0.012 })))] },
   { id: 'tub', name: 'Bathtub', floor: 'P', model: 'tub', at: [5.09, 11.95, 0.119], build: [box('cement', 5.44, 10.96, 0, 5.49, 12.8, 0.505, { bevel: 0.002 }), box('cement', 4.725, 10.955, 0, 5.44, 11.1, 0.505, { bevel: 0.002 })] },
   { id: 'shower', name: 'Shower', floor: 'P', solid: false, model: 'shower', at: [6.3, 12.494, 0.368] },
   { id: 'shower-wall', name: 'Shower wall', floor: 'P', build: [box('cement', 6.17, 11.38, 0, 6.885, 11.44, 2.446, { bevel: 0.002 })] },
@@ -395,13 +412,13 @@ export const items = [
   { id: 'bedroom-wardrobe', name: 'Bedroom wardrobes', floor: 'N', build: cupboard('walnut', [3.552, 0, 0, 4.17, 2.84, 2.421], 'x+', 5) },
   washes('light-headboard', 'LED strip on the headboard', 'N', [[[4.22, 0.062, 1.137], [7.45, 0.062, 1.137], 'up', 0.8]], { ceiling: false }),
   // ---- upstairs bathroom
-  washes('light-upbath', 'LED strips in the bathroom', 'N', [[[7.37, 4.47, 0.896], [7.36, 5.28, 0.896], 'up', 1], [[5.125, 4.18, 2.405], [5.135, 5.25, 2.405], 'down', 2], [[6.15, 5.272, 2.405], [7.2, 5.283, 2.405], 'down', 0.9]], { ceiling: false }),
+  washes('light-upbath', 'LED strips in the bathroom', 'N', [[[7.233, 4.47, 0.858], [7.233, 5.28, 0.858], 'down', 1], [[5.125, 4.18, 2.405], [5.135, 5.25, 2.405], 'down', 2], [[6.15, 5.272, 2.405], [7.2, 5.283, 2.405], 'down', 0.9]], { ceiling: false }),
   // shower over the full width of the room, 1.0 m long, behind a glass screen with a door
   { id: 'up-shower', name: 'Shower, 100 x 115 cm', floor: 'N', build: [box('ceramic', 5.1, 4.145, 0, 6.09, 5.292, 0.025, { bevel: 0.003 }), box('ceramic', 5.1, 4.145, 0.025, 5.15, 5.292, 0.05), box('ceramic', 6.05, 4.13, 0.025, 6.1, 5.296, 0.05), box('ceramic', 5.15, 4.13, 0.025, 6.05, 4.18, 0.05), box('ceramic', 5.15, 5.245, 0.025, 6.05, 5.296, 0.05), cyl('steel', 5.36, 4.72, 0.0245, 0.029, 0.055),
     bar('black', [6.075, 4.13, 2.0], [6.075, 5.294, 2.0], 0.025), bar('black', [6.075, 4.136, 0.05], [6.075, 4.136, 2.0], 0.02), bar('black', [6.075, 5.29, 0.05], [6.075, 5.29, 2.0], 0.02), bar('black', [6.075, 4.72, 0.05], [6.075, 4.72, 2.0], 0.02), bar('black', [6.1, 4.64, 0.95], [6.1, 4.64, 1.25], 0.014)], glass: [[6.072, 4.146, 0.06, 6.078, 4.71, 1.99], [6.072, 4.73, 0.06, 6.078, 5.28, 1.99]] },
   { id: 'up-showerset', name: 'Shower fittings', floor: 'N', solid: false, model: 'showerset', at: [5.172, 4.72, 0.95], turn: 180 },
   // boxed-in frame for the wall-hung toilet: 18 cm deep, and low enough (89 cm) to stay under the window
-  { id: 'up-wc-box', name: 'Boxed-in toilet frame', floor: 'N', build: [box('burgundy', 7.25, 4.436, 0, 7.44, 5.308, 0.89, { bevel: 0.002 })] },
+  { id: 'up-wc-box', name: 'Boxed-in toilet frame', floor: 'N', build: [box('burgundy', 7.25, 4.436, 0, 7.44, 5.308, 0.872, { bevel: 0 }), box('walnut', 7.205, 4.436, 0.872, 7.44, 5.308, 0.896, { grain: 'y' }), box('walnut', 7.205, 4.436, 0.844, 7.217, 5.308, 0.872, { grain: 'y' }) /* lip in front of the LED strip */] },
   { id: 'up-wc', name: 'Wall-hung toilet', floor: 'N', model: 'toilet', at: [6.979, 4.87, 0.072] },
   { id: 'up-flush', name: 'Flush plate', floor: 'N', solid: false, model: 'flush', at: [7.247, 4.87, 0.62] },
   // the vanity stands in the bedroom, between the two doors
@@ -421,6 +438,10 @@ export const items = [
   // ---- basement: laundry by the stairs, heating and drying behind the small door. Heights are measured from the basement floor
   { id: 'cellar-light-1', name: 'LED batten', floor: 'K', solid: false, build: batten(3.8, 4.8, 6.25) },
   { id: 'cellar-light-2', name: 'LED batten', floor: 'K', solid: false, build: batten(0.9, 2.6, 5.7) },
+  // on the basement stairs: a wall lamp on the landing and a strip under the handrail, both switched by motion sensors at the top and the bottom
+  sconce('lamp-cellar-stairs', 'P', 7.371, 6.4, 'x-', 0.95),
+  { id: 'cellar-stair-light', name: 'LED strip with motion sensor', floor: 'K', solid: false, build: ledStrip([4.8, 7.37, 0.88], [6.1, 7.37, 1.955], -1) },
+  { id: 'cellar-sensors', name: 'Motion sensor', floor: 'K', solid: false, build: [box('white', 7.33, 5.72, 3.05, 7.385, 5.79, 3.12, { bevel: 0.01 }), box('screen', 7.328, 5.737, 3.067, 7.331, 5.773, 3.103, { bevel: 0 }), box('white', 4.45, 7.315, 1.72, 4.52, 7.375, 1.79, { bevel: 0.01 }), box('screen', 4.467, 7.313, 1.737, 4.503, 7.316, 1.773, { bevel: 0 })] },
   { id: 'cellar-slope', name: 'Sloping ceiling under the stairs', floor: 'K', solid: false, build: [bar('paint', [4.9, 5.916, 1.99], [6.32, 5.916, 1.255], 0.98, 0.016)] },
   { id: 'laundry-plinth', name: 'Solid base for the machines, 30 cm', floor: 'K', build: [box('cement', 3.66, 5.395, 0, 4.98, 6.01, 0.3, { bevel: 0.004 })] },
   { id: 'washer', name: 'Washing machine', floor: 'K', build: laundryMachine(3.7, 5.415, 0.3) },

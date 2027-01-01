@@ -24,7 +24,12 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Paintings at the entrance and behind the sofa (pick them under "Options") | `items.js`: list `art`, and `places` for what hangs there first; pictures in `textures/` |
 | Paintings by the table and above the piano | `items.js`: `pictures`, `picture-piano` |
 | Framed prints on the stairs | `textures/print1.webp` to `print3.webp` (3 : 4) are stand-ins; positions: `stairPrints` in `items.js` |
-| Ideas to try, all off at first | `items.js`: list `ideas`; the switches themselves are in `options` |
+| Ideas with a switch of their own, all on at first | `items.js`: list `ideas`; the switches themselves are in `options` |
+| Skirting boards: height, finish, rooms | `plan.js`: `skirting` |
+| Privacy glass in a window | `plan.js`: `frosted: true` in `changeOpenings` |
+| Dishwasher, waste bins, wall sockets | `items.js`: `dishwasher`, `waste-bins`, `kitchen-sockets` |
+| Towel hooks, bathroom and WC cabinets | `items.js`: `wallHook`, `bath-store`, `wc-store` |
+| Lamps on the basement stairs | `items.js`: `lamp-cellar-stairs`, `cellar-stair-light` |
 | Oven: under the hob or raised (pick one under "Options") | `items.js`: `ovenByFridge`, `ovenByStove`; height of the raised oven: `ovenTower`. `unless: '<id>'` hides a piece while that idea is on |
 | Height of the kitchen worktop, with everything in and on it | `items.js`: `TOP` |
 | LED strips, wall lamps, picture lights | `items.js`: `washes(…)`, `sconce(…)`, `pictureLight(…)` |

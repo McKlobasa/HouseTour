@@ -7,6 +7,7 @@ export const plan = {
   // Tall windows go down to the floor.
   changeOpenings: {
     O3: { z0: 0, sillPoly: undefined, floor: 'P7' }, V1: { floor: 'P1' }, V2: { floor: 'P1' }, V3: { floor: 'P3', kind: 'frame' }, V11: { floor: 'N4', leaf: undefined }, V13: { floor: 'N3', leaf: undefined }, V14: { floor: 'N5', leaf: undefined },
+    O1: { frosted: true }, O2: { frosted: true }, // privacy glass in the downstairs bathroom and the WC
     O7: { kind: 'window', sill: 'brick' }, V15: { floor: 'K1' },
   },
   // Single wall corners: [floor, measured, new]. An empty new corner drops it.
@@ -55,6 +56,8 @@ export const plan = {
     { id: 'N5', name: 'Soba', level: 'N', spot: [1.6, 2.4] },
     { id: 'K1', name: 'Klet s stopniščem', level: 'K', spot: [4.3, 6.4] }, { id: 'K2', name: 'Kurilnica', level: 'K', spot: [1.8, 6] },
   ],
+  // Skirting boards in the rooms listed. Tiled bathroom, brick walls and basement have none. skip: [floor, x0, y0, x1, y1], places without one
+  skirting: { rooms: ['P1', 'P3', 'P5', 'P7', 'P8', 'N1', 'N2', 'N3', 'N4', 'N5'], height: 0.06, depth: 0.012, mat: 'lacquer', skip: [['P', 4.94, 5.4, 7.5, 7.43], ['N', 4.77, 5.42, 7.5, 7.52], ['N', -0.12, 4.68, 0, 7.45], ['N', -0.12, 7.34, 3.6, 7.45]] },
   floors: { P: 0, N: 2.645 }, ceilings: { P: 2.445, N: 5.066 },
   // Single walls with their own finish (the rest follow `rooms` in materials.js).
   paint: [
@@ -80,7 +83,7 @@ export function applyPlan(current, p = plan) {
     const o = old.get(n.id), r = { ...o, ...n }, own = n.poly && { floorPoly: n.poly, ceilPoly: n.poly };
     return { ...r, ...own, floor: p.floors[n.level] ?? o.floor, ceil: p.ceilings[n.level] ?? o.ceil };
   });
-  H.paint = p.paint; H.fixtures = []; // the old tank in the basement goes
+  H.paint = p.paint; H.skirting = p.skirting; H.fixtures = []; // the old tank in the basement goes
   // ledge and the smooth slope above it, as measured in the laser scan
   const cellar = { polica: { z0: -1.30, z1: -1.155 }, C1: { z0: -0.35 }, C2: { z0: -0.53 }, C3: { z0: -0.71 } }; H.stairs = H.stairs.map((s) => ({ ...s, ...cellar[s.id] }));
   // Closed stairs: cherry treads, a riser in the wall colour under each, and a wall that carries the upper flight.

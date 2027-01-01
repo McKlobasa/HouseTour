@@ -143,7 +143,7 @@ export function buildGeometry({ density = 36 } = {}) {
   const walls = solids.filter((s) => s.kind === 'wall'), covers = (s, i) => { const a = s.poly[i], b = s.poly[(i + 1) % s.poly.length]; return walls.filter((w) => w !== s && lvl(w) === lvl(s)).flatMap((w) => (w.poly.some((p, k) => { const q = w.poly[(k + 1) % w.poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1e-4) return false; const t = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], on = (v) => { const u = (v[0] - p[0]) * t[0] + (v[1] - p[1]) * t[1]; return u > -0.002 && u < L + 0.002 && Math.abs((v[0] - p[0]) * t[1] - (v[1] - p[1]) * t[0]) < 0.001; }; return on(a) && on(b) && (b[0] - a[0]) * t[0] + (b[1] - a[1]) * t[1] < 0; }) ? [[w.z0, w.z1]] : [])); };
   for (const s of solids) {
     const room = s.kind === 'floor' || (s.kind === 'ceiling' && H.rooms.some((r) => r.id === s.id)), f = (k) => { const m = finish(k); return m === 'slab' && room ? 'stringer' : m; };
-    if (s.kind === 'glass') { glass.push({ level: lvl(s), poly: s.poly, z0: s.z0, z1: s.z1 }); continue; }
+    if (s.kind === 'glass') { glass.push({ level: lvl(s), poly: s.poly, z0: s.z0, z1: s.z1, frost: H.openings.find((o) => o.id === s.id)?.frosted }); continue; }
     const level = lvl(s), out = s.kind !== 'floor' && s.kind !== 'ceiling' && s.poly.every((_, i) => ['exterior', 'slab', 'reveal'].includes(s.side(i))), small = s.kind === 'joinery' || s.kind === 'leaf';
     // parts of the floor build-up that nobody sees
     const doorTop = s.opening && lined.some((o) => o.id === s.opening), t = { ...s, cover: s.kind === 'wall' ? (i) => covers(s, i) : undefined, thin: (i, L) => s.kind === 'wall' && (L < 0.035 || (s.side(i) === 'exterior' && indoors(s, i))), side: (i) => (s.kind === 'wall' && (s.side(i) === 'reveal' || !s.opening) && lining(s, i) ? 'walnut' : s.side(i) === 'exterior' && indoors(s, i) ? 'paint' : f(s.side(i))), top: s.kind === 'floor' || s.kind === 'stair' || small || s.kind === 'fixture' || f(s.top) !== 'stringer' ? f(s.top) : null, bottom: room && s.kind === 'floor' ? (level === 'P' && s.id === 'P5' ? 'stringer' : null) : doorTop && s.bottom === 'reveal' ? 'walnut' : f(s.bottom) };
@@ -153,6 +153,14 @@ export function buildGeometry({ density = 36 } = {}) {
       prism(level, s.kind === 'ceiling' ? 'c' : '', { ...t, side: (i) => (perSide(i) ? null : t.side(i)) }, d, 0, { off: 0 }); prism(level, s.kind === 'ceiling' ? 'c' : '', { ...t, side: (i) => (perSide(i) ? t.side(i) : null), top: null, bottom: null }, 8, 0, {});
     } else prism(level, s.kind === 'ceiling' ? 'c' : '', t, d, 0, { off: wood ? hash(s.id + s.z0 + s.poly[0][0]) : 0 });
   }
+  // skirting boards along the foot of the walls
+  if (H.skirting) { const { rooms: R, height, depth: t, mat, skip } = H.skirting, id = names.push('Skirting board') - 1, foot = (s, i) => { const k = s.side(i).split(':'); return k[0] === 'wall' ? R.includes(k[1]) : s.side(i) === 'greenpaint' && R.includes('P3'); };
+    for (const s of walls) { const level = lvl(s), z = { P: 0, N: 2.645 }[level]; if (z === undefined || s.z0 > z + 0.01 || s.z1 < z + 0.1) continue;
+      s.poly.forEach((a, i) => { const m = s.poly.length, b = s.poly[(i + 1) % m], c = s.poly[(i + 2) % m], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01 || !foot(s, i)) return;
+        const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [u[1], -u[0]], turn = u[0] * (c[1] - b[1]) - u[1] * (c[0] - b[0]), far = L + (turn > 0.01 && foot(s, (i + 1) % m) ? t : 0), at = (d, o) => [a[0] + u[0] * d + n[0] * o, a[1] + u[1] * d + n[1] * o], N = Math.ceil(far / 0.02), runs = [];
+        for (let k = 0; k < N; k++) { const q = at(((k + 0.5) / N) * far, 0), no = skip.some(([l, x0, y0, x1, y1]) => l === level && q[0] > x0 && q[1] > y0 && q[0] < x1 && q[1] < y1), d0 = (k / N) * far, d1 = ((k + 1) / N) * far; if (no) continue; const r = runs.at(-1); if (r && Math.abs(r[1] - d0) < 1e-9) r[1] = d1; else runs.push([d0, d1]); }
+        for (const [d0, d1] of runs) { const P = (d, o, up) => [...at(d, o), z + up * height], four = (a, b, c, d) => [[a, b, c], [a, c, d]]; // front, top and both ends; light is kept in the corners, the strip is too thin for the light map
+          soup(level, '', mat, [...four(P(d0, t, 0), P(d1, t, 0), P(d1, t, 1), P(d0, t, 1)), ...four(P(d0, t, 1), P(d1, t, 1), P(d1, 0, 1), P(d0, 0, 1)), ...four(P(d1, t, 0), P(d1, 0, 0), P(d1, 0, 1), P(d1, t, 1)), ...four(P(d0, 0, 0), P(d0, t, 0), P(d0, t, 1), P(d0, 0, 1))], id, { fine: 0.12 }); } }); } }
   for (const b of H.beams) soup('stairs', '', b.mat, shape.bar(b), 0, { fine: 0.25 });
 
   // ---- the pieces
