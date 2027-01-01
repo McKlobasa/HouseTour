@@ -10,7 +10,13 @@ export function makeNav(solids, barriers = [], moving) {
   });
   let now = [];
   const S = boxed([...solids.filter((s) => s.kind !== 'joinery' || s.z1 - s.z0 > 0.4), ...barriers.map((b) => ({ ...b, kind: 'barrier' }))]);
-  const at = (list, x, y, r) => list.filter((s) => x > s.x0 - r && x < s.x1 + r && y > s.y0 - r && y < s.y1 + r), near = (x, y, r) => at(S, x, y, r);
+  const at = (list, x, y, r) => list.filter((s) => x > s.x0 - r && x < s.x1 + r && y > s.y0 - r && y < s.y1 + r), cells = new Map(), CELL = 0.25;
+  // only the solids around a spot are looked at: each 25 cm square keeps its own list, filled when somebody first gets there
+  const near = (x, y, r) => {
+    const i = Math.floor(x / CELL), j = Math.floor(y / CELL), k = `${i},${j}`; let c = cells.get(k);
+    if (!c) { const m = BODY.r + 0.001; cells.set(k, c = S.filter((s) => (i + 1) * CELL > s.x0 - m && i * CELL < s.x1 + m && (j + 1) * CELL > s.y0 - m && j * CELL < s.y1 + m)); }
+    return at(c, x, y, r);
+  };
   const ground = (x, y, feet) => {
     let g = -Infinity, id = null;
     for (const s of near(x, y, 0)) if (s.kind !== 'barrier' && s.z1 <= feet + BODY.step && s.z1 > g && pointInPoly(s.poly, x, y)) { g = s.z1; id = s; }
