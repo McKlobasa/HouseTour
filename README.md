@@ -8,7 +8,9 @@ A walkable 3D tour with two tabs: the house as it is, and the house after the re
 
 ## Changing the new state
 
-Everything sits in `data/new/`. Edit a file, then run `npm run new`. It takes several minutes, because the light is calculated again. For a quick look with grainier light use `npm run new:draft` (about a minute).
+Everything sits in `data/new/`. Edit a file, then run `npm run new`. The light is calculated again, but only where the change can reach: a moved piece, a colour or a lamp takes about a minute, the first run on a computer about three. Changing the sun, the sky or a window counts as a first run. Several changes in one run take hardly longer than one. `npm run new:draft` gives a grainier light in about half a minute.
+
+The light of the last run is kept in the temporary folder of the computer (`house-tour-light`). To calculate everything from scratch: `node tools/new/build.mjs --all`, then `npm run build`. Add `--time` to see how long each step takes.
 
 | I want to change | File |
 | --- | --- |
