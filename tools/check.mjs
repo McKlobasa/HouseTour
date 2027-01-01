@@ -47,5 +47,6 @@ ok(fingerprint(states.current) === fs.readFileSync('data/current/LOCK', 'utf8').
     ok(shut && opened && near > 0.3 && d.open === 0, `new state: ${d.id} from side ${side} is shut until tapped, opens away from you and closes (${shut} ${opened} ${near.toFixed(2)} ${d.open})`);
   }
   const { materials } = await import('../data/new/materials.js'); ok(G.chunks.every((c) => materials[c.mat]), 'new state: every surface has a finish');
+  G.options.forEach((o, i) => ok(G.chunks.some((c) => c.opt === i + 1), `new state: option "${o.name}" has something to switch on and off`));
 }
 process.exit(bad ? 1 : 0);

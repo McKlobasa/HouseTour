@@ -79,7 +79,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     if (c.lm !== undefined) g.setAttribute('lm', new THREE.BufferAttribute(at(Uint16Array, c.lm, c.n * 2), 2, true));
     if (c.day !== undefined) { g.setAttribute('day', new THREE.BufferAttribute(at(Uint8Array, c.day, c.n * 4), 4, true)); g.setAttribute('eve', new THREE.BufferAttribute(at(Uint8Array, c.eve, c.n * 4), 4, true)); }
     g.setIndex(new THREE.BufferAttribute(at(c.big ? Uint32Array : Uint16Array, c.idx, c.i), 1));
-    const m = new THREE.Mesh(g, make(c.mat, c.mode, c.layer === 'o')); m.scale.setScalar(1 / 2000); m.userData = { level: c.level, kind: c.layer === 'c' ? 'ceiling' : '', names: at(Uint8Array, c.name, c.n), mat: c.mat };
+    const m = new THREE.Mesh(g, make(c.mat, c.mode, c.layer === 'o')); m.scale.setScalar(1 / 2000); m.userData = { level: c.level, kind: c.layer === 'c' ? 'ceiling' : '', opt: c.opt, names: at(Uint8Array, c.name, c.n), mat: c.mat };
     m.castShadow = !['globe', 'bulb', 'strip'].includes(c.mat); m.receiveShadow = c.mode !== 'flat'; m.matrixAutoUpdate = false; m.updateMatrix(); (c.door >= 0 ? doorGroups[c.door] : world).add(m);
   }
   let filler; // sunlight must not creep in where walls and ceilings meet, so shadows come from copies that overlap a little
@@ -105,6 +105,14 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   const halo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: '#ffb35e', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 });
   for (const l of info.lights) if (/globe|pendant/.test(l.type)) { const s = new THREE.Sprite(halo); s.position.set(l.at[0], l.at[2], -l.at[1]); s.scale.setScalar(l.type === 'pendant' ? 0.55 : l.r * 6); s.userData = { level: l.at[2] > 2.6 ? 'N' : 'P', kind: 'halo' }; world.add(s); }
 
+  // ideas that can be switched on and off, each with the shadow it throws on the surface below
+  const options = (info.options ?? []).map((o) => ({ ...o })); try { const kept = JSON.parse(localStorage.getItem('house-options') ?? '{}'); for (const o of options) if (o.id in kept) o.on = !!kept[o.id]; } catch { /* no storage: start with the planned choice */ }
+  const shades = (info.shades ?? []).map((q) => {
+    const maps = ['day', 'evening'].map((k) => { const s = atob(q[k]), d = new Uint8Array(q.w * q.h * 4); for (let i = 0; i < s.length; i++) { const v = s.charCodeAt(i) / 255; (k === 'day' ? [1, 1, 1] : [0.8, 1, 1.3]).forEach((p, j) => { d[i * 4 + j] = 255 * v ** p; }); /* lamp light turns warmer where it gets darker */ d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, q.w, q.h); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }), [x0, y0, x1, y1, z] = q.box;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshBasicMaterial({ map: maps[0], toneMapped: false, fog: false, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, z + 0.0015, -(y0 + y1) / 2); m.renderOrder = -1; m.userData = { level: q.level, kind: 'shade', opt: q.opt, maps }; world.add(m); return m;
+  });
+
   // ---- outside
   const sky = new THREE.MeshBasicMaterial({ map: view, side: THREE.BackSide, depthWrite: false, fog: false }), dome = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 100, 48, 1, true), sky); dome.position.set(4, 23, -5); dome.frustumCulled = false; dome.userData = { level: 'sky' }; view.repeat.set(2, -1); view.offset.y = 1; scene.add(dome);
   const cap = new THREE.Mesh(new THREE.CircleGeometry(90, 32), new THREE.MeshBasicMaterial({ color: '#5e94cf', side: THREE.DoubleSide })); cap.rotation.x = Math.PI / 2; cap.position.set(4, 72.9, -5); scene.add(cap);
@@ -121,7 +129,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     renderer.toneMappingExposure = exposure; U.uEve.value = evening; U.uOut.value = (evening ? 1.1 : 1.15) / exposure * (evening ? 1.6 : 1); const e = evening ? 1 : 0;
     U.uMid.value = (info.rooms[room?.id] ?? info.rooms.P7)[e] * 0.9; filler.material.color.set('#d1cdc5').multiplyScalar(U.uMid.value / Math.PI); for (const m of cache.values()) if (m.userData.glow) m.emissiveIntensity = m.userData.glow[e] / exposure;
     sky.color.setRGB(...(evening ? [0.10, 0.12, 0.2] : [1.25, 1.25, 1.22])).multiplyScalar(1 / exposure); cap.material.color.set('#5e94cf').multiplyScalar((evening ? 0.12 : 1.2) / exposure);
-    sun.intensity = evening ? 0 : D.power * 0.42; /* a camera would burn out at full sun; the stored light keeps the full amount */ halo.opacity = evening ? 0.34 : 0; gm.opacity = evening ? 0.12 : 0.07;
+    sun.intensity = evening ? 0 : D.power * 0.42; /* a camera would burn out at full sun; the stored light keeps the full amount */ for (const m of shades) m.material.map = m.userData.maps[e]; halo.opacity = evening ? 0.34 : 0; gm.opacity = evening ? 0.12 : 0.07;
   };
   const cubeRT = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: false }), cube = new THREE.CubeCamera(0.05, 200, cubeRT);
   function probe(r) { // what shiny things in this room reflect
@@ -137,6 +145,12 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     /** seen from above, the cracks need no filling */
     fromAbove(v) { filler.visible = !v; },
     scene, world, info, mirrors, doors, get evening() { return evening; }, sun,
+    options,
+    /** is this piece switched off? */
+    off(o) { const n = o.opt ?? o.userData?.opt; return !!n && !options[n - 1].on; },
+    setOption(id, on) { options.find((o) => o.id === id).on = on; try { localStorage.setItem('house-options', JSON.stringify(Object.fromEntries(options.map((o) => [o.id, o.on])))); } catch { /* not kept */ } },
+    /** reflections are taken again after an idea came or went */
+    refresh() { const old = [...probes.values()]; probes.clear(); if (room) scene.environment = probe(room); old.forEach((t) => t.dispose()); },
     enter(r) { if (!r || r === room) return false; room = r; scene.environment = probe(r); return true; },
     setEvening(v) { evening = v ? 1 : 0; exposure = target(room); tune(); if (room) scene.environment = probe(room); },
     /** moves doors and the eye; returns true while something is still changing */

@@ -34,17 +34,17 @@ const P = [], UV = [], VI = [], MD = [], AL = [], FL = [], tri = (p, uv, vi, md,
 const lampLike = new Set(['globe', 'bulb', 'strip']);
 for (const c of G.chunks) {
   if (c.door >= 0) continue; // doors stand open for the light
-  const md = { map: 0, corner: 1, flat: 2 }[c.mode], fl = lampLike.has(c.mat) ? 1 : 0;
+  const md = { map: 0, corner: 1, flat: 2 }[c.mode], fl = (lampLike.has(c.mat) ? 1 : 0) | (c.opt << 8);
   for (let i = 0; i < c.item.length; i += 3) tri(c.pos.slice(i * 3, i * 3 + 9), md === 0 ? [0, 1, 2].flatMap((k) => place(c, i + k)) : [0, 0, 0, 0, 0, 0], md === 1 ? [0, 1, 2].map((k) => c.first + c.idx[i + k]) : [0, 0, 0], md, avg[c.mat], fl);
 }
 const gr = [0.12, 0.14, 0.085]; for (const [a, b, c2, d] of [[-60, -60, 70, -0.33], [-60, 13.1, 70, 70], [-60, -0.33, -0.36, 13.1], [7.8, -0.33, 70, 13.1]]) { const z = -0.24, q = [[a, b, z], [c2, b, z], [c2, d, z], [a, d, z]]; for (const t of [[0, 1, 2], [0, 2, 3]]) tri(t.flatMap((k) => q[k]), [0, 0, 0, 0, 0, 0], [0, 0, 0], 2, gr, 4); }
 const smp = []; // position, normal, slot, chart, x, y
 G.charts.forEach((h, i) => { let lo; if (h.poly) { const xs = h.poly.map((q) => q[0]), ys = h.poly.map((q) => q[1]); lo = [Math.min(...xs), Math.min(...ys)]; }
-  for (let b = 0; b < h.h; b++) for (let a = 0; a < h.w; a++) { const [p, n] = h.place(Math.min(0.998, Math.max(0.002, a / (h.w - 1))), Math.min(0.998, Math.max(0.002, b / (h.h - 1)))); if (h.poly && !inside(h.poly, p[0], p[1])) continue; smp.push([doorAt(h, p), h.door < 0 ? n : turn(h.door, n), (h.y + b) * W + h.x + a, i, h.x + a, h.y + b]); } });
-for (const c of G.chunks) if (c.mode === 'corner') c.keep.forEach((i, j) => { smp.push([doorAt(c, c.pos.slice(i * 3, i * 3 + 3)), c.door < 0 ? c.nrm.slice(i * 3, i * 3 + 3) : turn(c.door, c.nrm.slice(i * 3, i * 3 + 3)), W * Hh + c.first + j, -1, 0, 0]); });
+  for (let b = 0; b < h.h; b++) for (let a = 0; a < h.w; a++) { const [p, n] = h.place(Math.min(0.998, Math.max(0.002, a / (h.w - 1))), Math.min(0.998, Math.max(0.002, b / (h.h - 1)))); if (h.poly && !inside(h.poly, p[0], p[1])) continue; smp.push([doorAt(h, p), h.door < 0 ? n : turn(h.door, n), (h.y + b) * W + h.x + a, i, h.x + a, h.y + b, h.opt]); } });
+for (const c of G.chunks) if (c.mode === 'corner') c.keep.forEach((i, j) => { smp.push([doorAt(c, c.pos.slice(i * 3, i * 3 + 3)), c.door < 0 ? c.nrm.slice(i * 3, i * 3 + 3) : turn(c.door, c.nrm.slice(i * 3, i * 3 + 3)), W * Hh + c.first + j, -1, 0, 0, c.opt]); });
 const nT = MD.length, nS = smp.length, L = G.lights, sets = ['day', 'evening'];
 const count = { pendant: 0, spot: 0 }; const head = Int32Array.from([nT, W, Hh, nV, nS, G.portals.length, L.length, sets.length]);
-const S = Buffer.alloc(nS * 40); smp.forEach(([p, n, ...r], i) => { [...p, ...n].forEach((v, k) => S.writeFloatLE(v, i * 40 + k * 4)); r.forEach((v, k) => S.writeInt32LE(v, i * 40 + 24 + k * 4)); });
+const S = Buffer.alloc(nS * 44); smp.forEach(([p, n, ...r], i) => { [...p, ...n].forEach((v, k) => S.writeFloatLE(v, i * 44 + k * 4)); r.forEach((v, k) => S.writeInt32LE(v, i * 44 + 24 + k * 4)); });
 const LB = Buffer.alloc(L.length * 36); L.forEach((l, i) => { LB.writeInt32LE(l.type === 'spot' || l.type === 'pendant' ? 1 : l.type === 'strip' ? 2 : l.type === 'wallstrip' ? 3 : 0, i * 36); [...(l.at ?? l.a), ...(l.b ?? [0, 0, 0]), l.r ?? 0, l.power ?? lampPower[l.type] * (l.m ?? 1)].forEach((v, k) => LB.writeFloatLE(v, i * 36 + 4 + k * 4)); });
 const f32 = (a) => Buffer.from(Float32Array.from(a).buffer), i32 = (a) => Buffer.from(Int32Array.from(a).buffer);
 const sb = sets.map((s) => { const d = lights[s], q = d.sky.power; return Buffer.concat([i32([d.sun ? 1 : 0]), f32([...(d.sun?.from ?? [0, 0, 1]), ...(d.sun ? d.sun.color.map((v) => v * d.sun.power) : [0, 0, 0]), ...d.sky.top.map((v) => v * q), ...d.sky.horizon.map((v) => v * q), d.lamps, ...lampColor])]); });
@@ -81,6 +81,12 @@ for (let s = 0; s < sets.length; s++) {
   const e = E[s]; for (const [j, from] of order2) for (const k of [0, 1, 2]) { let v = 0; for (const i of from) v += e[i * 3 + k]; e[j * 3 + k] = v / from.length; }
   // a soft 3 x 3 pass takes out the dotted pattern along shadow edges
   { const old = e.slice(0, W * Hh * 3); for (let i = W + 1; i < W * Hh - W - 1; i++) { if (!has[i] || owner[i] < 0) continue; const a = [0, 0, 0]; let w = 0; for (const [d, g] of [[0, 4], [-1, 2], [1, 2], [-W, 2], [W, 2], [-W - 1, 1], [-W + 1, 1], [W - 1, 1], [W + 1, 1]]) { const j = i + d; if (!has[j] || owner[j] !== owner[i]) continue; w += g; for (const k of [0, 1, 2]) a[k] += old[j * 3 + k] * g; } for (const k of [0, 1, 2]) e[i * 3 + k] = a[k] / w; } }
+  for (const q of G.shades) {
+    const A = G.charts[q.a], C = G.charts[q.b], w = A.w, h = A.h; let v = new Float32Array(w * h).fill(-1); // -1: covered by a piece of the option
+    for (let i = 0; i < w * h; i++) { const x = i % w, y = (i - x) / w, a = (A.y + y) * W + A.x + x, b = (C.y + y) * W + C.x + x, sum = (k) => e[k * 3] + e[k * 3 + 1] + e[k * 3 + 2]; v[i] = !ok[a] ? 1 : ok[b] ? Math.min(1, sum(b) / Math.max(1e-5, sum(a))) : -1; }
+    for (let turn = 0; turn < 40 && v.includes(-1); turn++) v = v.map((c, i) => { if (c >= 0) return c; const x = i % w, near = [x > 0 ? v[i - 1] : -1, x < w - 1 ? v[i + 1] : -1, v[i - w] ?? -1, v[i + w] ?? -1].filter((k) => k >= 0); return near.length ? Math.min(...near) : -1; }); // covered spots take the darkest neighbour, so no light peeks out around the piece
+    q[sets[s]] = Buffer.from(v.map((c, i) => { const x = i % w, y = (i - x) / w, edge = Math.min(1, Math.min(x, y, w - 1 - x, h - 1 - y) / 4); return 255 * (1 - (1 - Math.max(0, c)) * edge); })).toString('base64'); q.w = w; q.h = h;
+  }
   const vals = []; for (let i = 0; i < W * Hh; i += 7) if (has[i]) vals.push(Math.max(e[i * 3], e[i * 3 + 1], e[i * 3 + 2])); vals.sort((a, b) => a - b);
   const R = Math.max(1, vals[Math.floor(vals.length * 0.9985)]); range.push(R); console.log(sets[s], 'middle', vals[vals.length >> 1].toFixed(3), 'brightest', R.toFixed(2));
   const px = Buffer.alloc(W * Hh * 3); for (let i = 0; i < W * Hh; i++) { const d = rnd() - 0.5; for (const k of [0, 1, 2]) px[((Hh - 1 - Math.floor(i / W)) * W + (i % W)) * 3 + k] = Math.min(255, Math.max(0, Math.round(Math.sqrt(Math.max(0, e[i * 3 + k]) / R) * 255 + d * 0.4))); }
@@ -92,12 +98,12 @@ const bins = []; let at = 0; const add = (a) => { const b = Buffer.from(a.buffer
 const meta = G.chunks.filter((c) => c.item.length).map((c) => {
   const n = c.keep.length, pos = new Int16Array(n * 3), nrm = new Int8Array(n * 4), uv = new Float32Array(n * 2), name = new Uint8Array(n);
   c.keep.forEach((i, j) => { for (const k of [0, 1, 2]) { pos[j * 3 + k] = Math.round(c.pos[i * 3 + k] * 2000); nrm[j * 4 + k] = Math.round(c.nrm[i * 3 + k] * 127); } uv[j * 2] = c.uv[i * 2]; uv[j * 2 + 1] = c.uv[i * 2 + 1]; name[j] = c.item[i]; });
-  const m = { level: c.level, layer: c.layer, mat: c.mat, mode: c.mode, door: c.door, n, i: c.idx.length, pos: add(pos), nrm: add(nrm), uv: add(uv), name: add(name), idx: 0, big: n > 65535 }; m.idx = add(m.big ? c.idx : Uint16Array.from(c.idx));
+  const m = { level: c.level, layer: c.layer, mat: c.mat, mode: c.mode, door: c.door, opt: c.opt || undefined, n, i: c.idx.length, pos: add(pos), nrm: add(nrm), uv: add(uv), name: add(name), idx: 0, big: n > 65535 }; m.idx = add(m.big ? c.idx : Uint16Array.from(c.idx));
   if (c.mode === 'map') { const lm = new Uint16Array(n * 2); c.keep.forEach((i, j) => { const [X, Y] = place(c, i); lm[j * 2] = Math.round((X / W) * 65535); lm[j * 2 + 1] = Math.round((Y / Hh) * 65535); }); m.lm = add(lm); }
   if (c.mode === 'corner') { m.day = add(VC[0].subarray(c.first * 4, (c.first + n) * 4)); m.eve = add(VC[1].subarray(c.first * 4, (c.first + n) * 4)); }
   return m;
 });
-const info = Buffer.from(JSON.stringify({ chunks: meta, names: G.names, range, rooms, doors: G.doors, mirrors: G.mirrors, glass: G.glass, solids: G.solidItems, lights: L.map((l) => ({ ...l })) }));
+const info = Buffer.from(JSON.stringify({ chunks: meta, names: G.names, range, rooms, doors: G.doors, mirrors: G.mirrors, glass: G.glass, solids: G.solidItems, options: G.options.map(({ id, name, on }) => ({ id, name, on })), shades: G.shades, lights: L.map((l) => ({ ...l })) }));
 const padded = Buffer.concat([info, Buffer.alloc((4 - (info.length % 4)) % 4, 32)]);
 fs.writeFileSync('data/new/built/geometry.bin.gz', zlib.gzipSync(Buffer.concat([i32([padded.length]), padded, ...bins]), { level: 9 }));
 for (const f of fs.readdirSync('data/new/built')) console.log(f, (fs.statSync('data/new/built/' + f).size / 1024).toFixed(0), 'KB');

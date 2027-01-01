@@ -39,7 +39,7 @@ let rich = null, loading = null; // the new state brings its own scene, loaded t
 const isNew = () => state.version === 'next';
 function rebuild() {
   if (isNew()) {
-    const solids = furnished(buildSolids(H, { fixtures: true }), rich.info.solids);
+    const solids = furnished(buildSolids(H, { fixtures: true }), rich.info.solids.filter((s) => !rich.off(s)));
     nav = makeNav(solids, H.barriers, rich.closed); visibility(); renderer.toneMapping = THREE.CustomToneMapping; renderer.shadowMap.needsUpdate = true; return;
   }
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
@@ -54,6 +54,7 @@ function visibility() {
   for (const o of isNew() ? rich.world.children : [...house.children, ...drawn.children]) {
     const { level, kind } = o.userData, i = order.indexOf(level);
     if (kind === 'mirror' && top) { o.visible = false; continue; }
+    if (isNew() && rich.off(o)) { o.visible = false; continue; }
     o.visible = !top || (level === 'stairs' ? true : i <= pick && !(i === pick && kind === 'ceiling'));
   }
   // strips above the walls of the open storey would hide nothing, so they can stay
@@ -84,13 +85,21 @@ async function show(id) {
   if (s.rich && !rich) {
     loading = id; $('#load').hidden = false; await new Promise((r) => setTimeout(r, 30));
     try { rich = await loadNew(renderer, s.house, touch, (p) => { $('#load i').style.width = `${Math.round(p * 100)}%`; }); } catch (e) { console.error(e); $('#load span').textContent = 'The new state could not be loaded on this device.'; loading = null; return; }
-    loading = null; $('#load').hidden = true;
+    loading = null; $('#load').hidden = true; listOptions();
   }
-  state.version = id; document.body.dataset.version = id; state.removed = new Set(s.removed); H = s.house; rebuild(); rooms();
+  state.version = id; document.body.dataset.version = id; state.removed = new Set(s.removed); H = s.house; rebuild(); rooms(); $('#wall').textContent = '';
   for (const k of Object.keys(states)) $('#v-' + k).setAttribute('aria-selected', k === id);
   if (s.rich) { const [x, y] = nav.push(me.x, me.y, me.z), g = nav.ground(x, y, me.z + 0.1); me = { x, y, z: Number.isFinite(g.z) ? g.z : me.z }; rich.enter(roomAt(H, me.x, me.y, me.z + 0.3) ?? H.rooms[0]); rich.setEvening(rich.evening); }
   dirty = true;
 }
+// A list of ideas to switch on and off while walking around.
+function listOptions() {
+  $('#opts').hidden = !rich.options.length; $('#optlist').replaceChildren(...rich.options.map((o) => {
+    const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = o.on; c.dataset.option = o.id;
+    c.onchange = () => { rich.setOption(o.id, c.checked); rebuild(); rich.refresh(); const [x, y] = nav.push(me.x, me.y, me.z); me = { ...me, x, y }; dirty = true; }; l.append(c, o.name); return l;
+  }));
+}
+$('#opts').onclick = () => { const open = $('#optlist').hidden; $('#optlist').hidden = !open; $('#opts').setAttribute('aria-expanded', open); };
 for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { rich?.setEvening(b.dataset.light === 'evening'); document.querySelectorAll('[data-light]').forEach((c) => c.setAttribute('aria-pressed', c === b)); dirty = true; };
 $('#fix').onclick = () => { state.fixtures = !state.fixtures; $('#fix').setAttribute('aria-pressed', state.fixtures); rebuild(); };
 
@@ -109,7 +118,7 @@ function go(id) { const r = H.rooms.find((q) => q.id === id), [x, y] = r.spot ??
 sel.onchange = () => { go(sel.value); sel.blur(); };
 
 const keys = new Set(), stick = { x: 0, y: 0 };
-addEventListener('keydown', (e) => { if (e.target.matches?.('select')) return; keys.add(e.code); if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && isNew() && rich && state.mode === 'walk') { const r = cv.getBoundingClientRect(); nameItem({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } if (e.code === 'KeyM') setMode(state.mode === 'walk' ? 'top' : 'walk'); });
+addEventListener('keydown', (e) => { if (e.target.matches?.('select')) return; keys.add(e.code); if (/^(Arrow|Space)/.test(e.code) && !(e.code === 'Space' && e.target.matches?.('button,input'))) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && isNew() && rich && state.mode === 'walk') { const r = cv.getBoundingClientRect(); nameItem({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } if (e.code === 'KeyM') setMode(state.mode === 'walk' ? 'top' : 'walk'); });
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 let drag = null, moved = 0;
 const look = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
@@ -124,7 +133,7 @@ const ray = new THREE.Raycaster(); let named = 0;
 /** tap or click a piece in the new state to see what it is and what it is made of; a door also opens or closes. True for a door. */
 function nameItem(e) {
   const r = cv.getBoundingClientRect(), locked = document.pointerLockElement === cv; ray.setFromCamera(new THREE.Vector2(locked ? 0 : ((e.clientX - r.left) / r.width) * 2 - 1, locked ? 0 : -((e.clientY - r.top) / r.height) * 2 + 1), state.mode === 'top' ? topCam : walkCam);
-  const hit = ray.intersectObjects(rich.world.children.filter((o) => o.visible && o.userData.kind !== 'halo'), true).find((h) => h.object.userData.names || h.object.isReflector); $('#wall').textContent = hit ? (hit.object.isReflector ? 'Mirror' : rich.nameOf(hit)) : ''; clearTimeout(named); named = setTimeout(() => { if (isNew()) $('#wall').textContent = ''; }, 6000);
+  const hit = ray.intersectObjects(rich.world.children.filter((o) => o.visible && o.userData.kind !== 'halo' && o.userData.kind !== 'shade'), true).find((h) => h.object.userData.names || h.object.isReflector); $('#wall').textContent = hit ? (hit.object.isReflector ? 'Mirror' : rich.nameOf(hit)) : ''; clearTimeout(named); named = setTimeout(() => { if (isNew()) $('#wall').textContent = ''; }, 6000);
   const door = state.mode === 'walk' && rich.doorOf(hit); return !!door && rich.toggle(door, me);
 }
 function nameAt(x, y) {

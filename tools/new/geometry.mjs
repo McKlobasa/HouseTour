@@ -1,21 +1,21 @@
 // Turns the plan and the item list into triangles, picture coordinates and light-map places.
 import fs from 'node:fs'; import { ShapeUtils, Vector2 } from 'three';
 import { buildSolids, pointInPoly } from '../../src/house.js'; import { applyPlan } from '../../data/new/plan.js';
-import { materials, finish } from '../../data/new/materials.js'; import { items, doors } from '../../data/new/items.js';
+import { materials, finish } from '../../data/new/materials.js'; import { items, options, doors } from '../../data/new/items.js';
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.hypot(...a), unit = (a) => { const l = len(a) || 1; return a.map((v) => v / l); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return ((h >>> 0) % 9973) / 9973; };
 
 export function buildGeometry({ density = 36 } = {}) {
   const H = applyPlan(JSON.parse(fs.readFileSync('data/current/house.json'))), models = JSON.parse(fs.readFileSync('data/new/models.json'));
-  const chunks = new Map(), charts = [], names = ['']; let doorOf = -1;
-  const chunk = (level, layer, mat, mode) => { const k = [level, layer, mat, mode, doorOf].join('|'); return chunks.get(k) ?? chunks.set(k, { level, layer, mat, mode, door: doorOf, pos: [], nrm: [], uv: [], lm: [], item: [] }).get(k); };
+  const chunks = new Map(), charts = [], names = ['']; let doorOf = -1, optOf = 0; // 0: always there, otherwise the number of its option
+  const chunk = (level, layer, mat, mode) => { const k = [level, layer, mat, mode, doorOf, optOf].join('|'); return chunks.get(k) ?? chunks.set(k, { level, layer, mat, mode, door: doorOf, opt: optOf, pos: [], nrm: [], uv: [], lm: [], item: [] }).get(k); };
   // picture coordinates: seen along the main direction of the surface, wood grain along `grain`
   const uvOf = (mat, p, n, grain, off = 0) => {
     const m = materials[mat], s = m.size ?? [1, 1], a = n.map(Math.abs), ax = a[2] >= a[0] && a[2] >= a[1] ? 2 : a[0] > a[1] ? 0 : 1; let u = ax === 0 ? 1 : 0, v = ax === 2 ? 1 : 2;
     if (grain !== undefined && grain !== ax && v !== grain) [u, v] = [v, u];
     return [p[u] / s[0] + off, p[v] / s[1] + off * 0.7];
   };
-  const chart = (w, h, dens, place, poly, thin = false) => { const c = { w: Math.max(2, Math.ceil(w * dens) + 1), h: Math.max(2, Math.ceil(h * dens) + 1), place, poly, door: doorOf, thin }; charts.push(c); return c; };
+  const chart = (w, h, dens, place, poly, thin = false) => { const c = { w: Math.max(2, Math.ceil(w * dens) + 1), h: Math.max(2, Math.ceil(h * dens) + 1), place, poly, door: doorOf, opt: optOf, thin }; charts.push(c); return c; };
   /** flat piece with its own spot in the light map: p[] corners, s,t in 0..1 inside the chart */
   const push = (c, p, n, uv, ch, st, item) => { for (let i = 0; i < 3; i++) { c.pos.push(...p[i]); c.nrm.push(...(Array.isArray(n[0]) ? n[i] : n)); c.uv.push(...uv[i]); c.lm.push(ch, st[i][0], st[i][1]); c.item.push(item); } };
   const axisOf = (g, d) => (g === 'x' ? 0 : g === 'y' ? 1 : g === 'z' ? 2 : g === 'h' ? (d[0] > d[1] ? 0 : 1) : d.indexOf(Math.max(...d)));
@@ -144,6 +144,7 @@ export function buildGeometry({ density = 36 } = {}) {
   const lights = [], mirrors = [], solidItems = [], F = { P: 0, N: 2.645 };
   for (const it of items) {
     if (it.hidden) continue;
+    optOf = it.option ? options.findIndex((o) => o.id === it.option) + 1 : 0; if (it.option && !optOf) throw new Error(`no option called ${it.option}`); const s0n = solidItems.length;
     const id = names.push(it.name) - 1, z = F[it.floor] + (it.move?.[2] ?? 0), mv = [it.move?.[0] ?? 0, it.move?.[1] ?? 0], sw = (m) => it.swap?.[m] ?? m, layer = it.ceiling || it.id.startsWith('spots') ? 'c' : ['terrace', 'paving', 'garage', 'balcony'].includes(it.id) ? 'o' : '', lev = it.id === 'spots-basement' ? 'K' : it.floor, outside = ['terrace', 'paving', 'garage', 'balcony'].includes(it.id), parts = []; let B;
     // every part of a piece is an obstacle of its own, so you can walk under beams and between units
     const fresh = () => { B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; parts.push(B); }; fresh();
@@ -175,7 +176,11 @@ export function buildGeometry({ density = 36 } = {}) {
     if (it.mirror) mirrors.push({ ...it.mirror, at: [it.mirror.at[0] + mv[0], it.mirror.at[1] + mv[1], it.mirror.at[2] + z], level: lev });
     if (outside && it.solid !== false) for (const s of it.build.filter((q) => q.t === 'box')) solidItems.push({ id: it.id, box: [...s.a, ...s.b].map((v, k) => (k % 3 === 2 ? v + z : v)) });
     else if (it.solid !== false) { for (const g of it.glass ?? []) parts.push([g[0], g[1], g[2] + z, g[3], g[4], g[5] + z]); for (const b of parts) if (b[3] > b[0] && b[2] < z + 1.6) solidItems.push({ id: it.id, box: b.map((v) => +v.toFixed(3)) }); }
+    if (optOf) for (const s of solidItems.slice(s0n)) s.opt = optOf;
   }
+  optOf = 0;
+  // the surface under an option is measured with and without it, which gives its shadow
+  const shades = options.flatMap((o, i) => { if (!o.shadow) return []; const [x0, y0, x1, y1, z] = o.shadow, id = charts.length; for (const q of [0, i + 1]) { optOf = q; chart(x1 - x0, y1 - y0, density, (x, y) => [[x0 + (x1 - x0) * x, y0 + (y1 - y0) * y, z + F[o.floor ?? 'P']], [0, 0, 1]]); } optOf = 0; return [{ opt: i + 1, a: id, b: id + 1, box: [x0, y0, x1, y1, z + F[o.floor ?? 'P']], level: o.floor ?? 'P' }]; });
   // ---- doors, drawn closed around their hinge at 0,0,0
   const leaves = doors.map((d, i) => {
     const id = names.push(d.name) - 1, L = Math.hypot(d.edge[0] - d.hinge[0], d.edge[1] - d.hinge[1]); doorOf = i;
@@ -189,5 +194,5 @@ export function buildGeometry({ density = 36 } = {}) {
     P.forEach((a, i) => { const b = P[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / L, (a[0] - b[0]) / L], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (inn([m[0] + n[0] * 0.06, m[1] + n[1] * 0.06]) && (!e || L > e.L)) e = { L, a, b, n }; });
     const s = -0.31; return { p: [e.a[0] + e.n[0] * s, e.a[1] + e.n[1] * s, o.z0], u: [e.b[0] - e.a[0], e.b[1] - e.a[1], 0], v: [0, 0, o.z1 - o.z0], n: [-e.n[0], -e.n[1], 0], id: o.id };
   });
-  return { H, chunks: [...chunks.values()], charts, names, lights, mirrors, glass, solidItems, doors: leaves, portals };
+  return { H, chunks: [...chunks.values()], charts, names, lights, mirrors, glass, solidItems, doors: leaves, portals, shades, options };
 }

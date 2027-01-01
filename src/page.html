@@ -13,7 +13,7 @@ html,body{height:100%;overscroll-behavior:none;-webkit-user-select:none;user-sel
 #hint{position:fixed;left:50%;bottom:var(--b);transform:translateX(-50%);background:#23221fe0;color:#fff;padding:9px 15px;border-radius:8px;max-width:min(560px,60vw);pointer-events:none}
 #dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0006;pointer-events:none}
 body[data-mode=top] :is(#dot,#pad,#where,#hint){display:none!important}body[data-mode=walk] #levels{display:none}
-body:not([data-version=next]) #light,body[data-version=next] #fix{display:none!important}
+body:not([data-version=next]) :is(#light,#opts,#optlist),body[data-version=next] #fix{display:none!important}
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffffff0;padding:14px 18px;border-radius:8px;text-align:center}#load b{display:block;height:4px;margin-top:9px;border-radius:2px;background:#ddd9cf;overflow:hidden}#load i{display:block;height:100%;width:0;background:#2d4a3e}
 #pad{display:none;position:fixed;left:calc(var(--l) + 8px);bottom:calc(var(--b) + 8px);width:128px;height:128px;border-radius:50%;background:#ffffff80;touch-action:none}#pad i{position:absolute;inset:38px;border-radius:50%;background:#2d4a3e;pointer-events:none}
 @media (pointer:coarse){#pad{display:block}.k{display:none}#info{left:auto;right:var(--r);max-width:calc(100vw - 190px)}#hint{bottom:calc(var(--b) + 150px);width:max-content;max-width:86vw}}
@@ -21,11 +21,12 @@ body:not([data-version=next]) #light,body[data-version=next] #fix{display:none!i
 @media (max-width:600px){#versions{flex:1 0 100%}#versions button{flex:1}#room{flex:1;min-width:0}body[data-mode=top] #levels{flex:1 0 100%;order:3}#levels button{flex:1;padding-inline:4px}#fix{order:4}body[data-mode=walk] #fix{display:none}}
 @media (max-height:480px){body[data-mode=walk] #fix{display:none}#pad{width:108px;height:108px}#pad i{inset:32px}#hint{bottom:var(--b)}}
 #room{min-width:9.5em}
+#opts[aria-expanded=true]{background:#2d4a3e;color:#fff}#optlist{flex:0 0 100%;max-width:330px;background:#fffffff0;border-radius:8px;padding:4px 0;max-height:45vh;overflow:auto}#optlist label{display:flex;align-items:center;gap:11px;min-height:44px;padding:6px 14px;cursor:pointer}#optlist input{width:20px;height:20px;margin:0;accent-color:#2d4a3e;flex:none}
 </style></head><body data-mode="walk">
 <div class="bar"><div class="seg" id="versions" role="tablist" aria-label="Version of the house"></div><div class="seg"><button id="walk" aria-pressed="true">Walk</button><button id="top" aria-pressed="false">Overview</button></div>
 <div class="seg" id="levels"><button data-level="K" aria-pressed="false">Basement</button><button data-level="P" aria-pressed="false">Ground</button><button data-level="N" aria-pressed="false">Upper</button><button data-level="all" aria-pressed="true">All</button></div>
 <div class="seg" id="light"><button data-light="day" aria-pressed="true">Day</button><button data-light="evening" aria-pressed="false">Evening</button></div>
-<select id="room" aria-label="Go to room"></select><button id="fix" aria-pressed="true">Stove, tub, wardrobes</button></div>
+<select id="room" aria-label="Go to room"></select><button id="fix" aria-pressed="true">Stove, tub, wardrobes</button><button id="opts" aria-expanded="false" aria-controls="optlist" hidden>Options</button><div id="optlist" role="group" aria-label="Options" hidden></div></div>
 <div id="load" hidden role="status"><span>Loading the new state</span><b><i></i></b></div>
 <div id="info" aria-live="polite"><div id="where"></div><div id="wall"></div></div><div id="dot"></div><div id="pad"><i></i></div>
 <div id="hint"><span class="k">WASD to walk, Shift to go faster. Drag to look around, or click once to look with the mouse (Esc to stop). Click a door to open or close it.</span><span class="t">Drag to look around. Use the round pad to walk. Tap a door to open or close it.</span></div>
