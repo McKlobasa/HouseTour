@@ -40,6 +40,8 @@ export const materials = {
   brass: { name: 'Brushed brass', color: '#b48a4c', rough: 0.34, metal: 1 },
   brassmatt: { name: 'Satin brass', color: '#c0924f', rough: 0.5, metal: 0.3 },
   iron: { name: 'Cast iron', color: '#232221', rough: 0.55, metal: 0.4 },
+  flue: { name: 'Flue pipe, dark grey steel', color: '#383532', rough: 0.55, metal: 0.1 },
+  logend: { name: 'Cut wood', color: '#b5905f', rough: 0.95 },
   gap: { name: 'Shadow gap', color: '#0d0a08', rough: 1 },
   lacquer: { name: 'Beige lacquer, like the walls', color: '#cbc6bc', rough: 0.5 },
   white: { name: 'White lacquer', color: '#ebe9e3', rough: 0.4 },
@@ -50,6 +52,8 @@ export const materials = {
   pot: { name: 'Clay pot', color: '#b9a893', rough: 0.85 }, soil: { name: 'Soil', color: '#33271d', rough: 1 }, leaf: { name: 'Leaves', color: '#3d5a2d', rough: 0.5, double: true },
   vase: { name: 'Vase', color: '#4c5a40', rough: 0.3 }, dried: { name: 'Dried flowers', color: '#b08a5a', rough: 0.9, double: true },
   art1: { name: 'Picture', map: 'art1', fit: true, rough: 0.7 }, art2: { name: 'Picture', map: 'art2', fit: true, rough: 0.7 }, art3: { name: 'Picture', map: 'art3', fit: true, rough: 0.7 },
+  cliffs: { name: 'Painting', map: 'cliffs', fit: true, rough: 0.65 }, rustsea: { name: 'Painting', map: 'rustsea', fit: true, rough: 0.6 }, mountains: { name: 'Painting', map: 'mountains', fit: true, rough: 0.6 }, redpeak: { name: 'Painting', map: 'redpeak', fit: true, rough: 0.65 },
+  print1: { name: 'Print', map: 'print1', fit: true, rough: 0.5 }, print2: { name: 'Print', map: 'print2', fit: true, rough: 0.5 }, print3: { name: 'Print', map: 'print3', fit: true, rough: 0.5 },
   // outside
   exterior: { name: 'Facade', color: '#d5d0c5', rough: 0.95 }, deck: { name: 'Wooden deck', map: 'deck', size: [0.56, 0.56], rough: 0.8, bump: 0.5 }, pavers: { name: 'Grey pavers', map: 'pavers', size: [1.6, 1.6], rough: 0.95 },
   slab: { name: 'Cut through the wall', color: '#3a3733', rough: 1 }, tank: { name: 'Oil tank', color: '#93402b', rough: 0.8 },

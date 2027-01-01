@@ -204,6 +204,16 @@ const hallOpen = [
 ];
 
 
+// ---- paintings. hang: middle x, height of the upper edge, width and height of the picture; side: where the room is (+1 north, -1 south)
+const hang = (art, x, top, w, h, y, side, frame = 'walnut') => { const at = (d0, d1) => (side > 0 ? [y + d0, y + d1] : [y - d1, y - d0]), part = (mat, e, d0, d1, o) => { const [p, q] = at(d0, d1); return box(mat, x - w / 2 - e, p, top - h - e, x + w / 2 + e, q, top + e, o); }; return [part(frame, 0.018, -0.008, 0.036, { bevel: 0.002 }), part(art, 0, 0.03, 0.04, { bevel: 0 })]; };
+/** framed print with a white mount: 30 x 40 cm, picture 19 x 25 cm */
+const print = (art, x, z, y) => [box('walnut', x - 0.15, y - 0.026, z - 0.2, x + 0.15, y + 0.008, z + 0.2, { bevel: 0.002 }), box('linenwhite', x - 0.136, y - 0.028, z - 0.186, x + 0.136, y - 0.02, z + 0.186, { bevel: 0 }), box(art, x - 0.095, y - 0.0295, z - 0.127, x + 0.095, y - 0.024, z + 0.127, { bevel: 0 })];
+// The four paintings, each for the entrance and for the wall behind the sofa: [finish, name, width and height at the entrance, behind the sofa]
+const art = [['cliffs', 'White cliffs', 0.85, 1.4, 0.79, 1.3], ['rustsea', 'Rust and navy sea', 1.05, 1.4, 0.975, 1.3], ['mountains', 'Blue mountains', 1.05, 1.4, 0.975, 1.3], ['redpeak', 'Red peak', 1.15, 1.15, 1.1, 1.1]];
+const paintings = art.flatMap(([m, name, w, h, w2, h2]) => [{ id: `painting-entrance-${m}`, option: `entrance${m}`, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, 2.88, 2.15, w, h, 7.7305, 1) }, { id: `painting-sofa-${m}`, option: `sofa${m}`, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, 1.2, 2.28, w2, h2, -0.0095, 1) }]);
+// Prints along the stairs, rising with the steps. Swap print1 to print3 in materials.js for photos.
+const stairPrints = { id: 'stair-prints', name: 'Framed prints', floor: 'P', solid: false, build: [5.1, 5.52, 5.94, 6.36, 5.31, 5.73, 6.15].flatMap((x, i) => print(`print${(i % 3) + 1}`, x, 1.68 + 0.84 * (x - 4.93) + (i > 3 ? 0.6 : 0), 7.3925 + (x - 4.9) * 0.0038)) };
+
 // ---- ideas to try, all switched off at first
 const idea = (option, id, floor, name, build, o = {}) => ({ id: `${option}-${id}`, option, name, floor, build, ...o });
 const loose = { solid: false };
@@ -279,6 +289,8 @@ export const options = [
   { id: 'sideboard', head: 'Ideas to try', name: 'Sideboard by the dining table', on: false, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
   { id: 'mat', head: 'Ideas to try', name: 'Doormat inside the front door', on: false },
   { id: 'laundryshelf', head: 'Ideas to try', name: 'Shelf above the washing machine', on: false },
+  ...art.map(([m, name], i) => ({ id: `entrance${m}`, group: 'Painting at the entrance', name, on: i === 0 })),
+  ...art.map(([m, name], i) => ({ id: `sofa${m}`, group: 'Painting behind the sofa', name, on: i === 1 })),
 ];
 export const items = [
   // ---- living and dining room
@@ -296,7 +308,11 @@ export const items = [
   lamp(1, 4.92), lamp(2, 5.42), lamp(3, 5.92),
   { id: 'floorlamp-1', name: 'Globe floor lamp', floor: 'P', model: 'floorlamp', at: [7.2, 0.26, 0] },
   { id: 'floorlamp-2', name: 'Globe floor lamp', floor: 'P', model: 'floorlamp', at: [6.56, 5.02, 0] },
-  { id: 'stove', name: 'Wood stove', floor: 'P', model: 'stove', at: [7.225, 3.52, 0.456], build: [box('brick', 6.96, 3.17, 0, 7.45, 3.935, 0.42, { bevel: 0 }), box('iron', 6.94, 3.15, 0.42, 7.45, 3.935, 0.456, { grain: 'y' }), cyl('iron', 7.262, 3.518, 2.38, 2.446, 0.09), cyl('iron', 7.262, 3.518, 2.425, 2.445, 0.125)] },
+  // wood stove on a brick base that is open at the front and holds the firewood. cutAbove leaves out the flue pipe of the model, a new one stands in its place.
+  { id: 'stove', name: 'Wood stove', floor: 'P', model: 'stove', cutAbove: 0.78, at: [7.225, 3.52, 0.456], build: [box('iron', 6.94, 3.15, 0.42, 7.45, 3.935, 0.456, { grain: 'y' })] },
+  { id: 'stove-pipe', name: 'Flue pipe', floor: 'P', solid: false, build: [cyl('flue', 7.262, 3.518, 1.225, 2.436, 0.075), cyl('flue', 7.262, 3.518, 1.232, 1.262, 0.084), cyl('flue', 7.262, 3.518, 1.84, 1.866, 0.0785), cyl('flue', 7.262, 3.518, 2.434, 2.4455, 0.15), cyl('flue', 7.262, 3.518, 2.414, 2.434, 0.09)] },
+  { id: 'stove-base', name: 'Brick base with room for firewood', floor: 'P', build: [box('brick', 6.96, 3.17, 0, 7.45, 3.27, 0.42, { bevel: 0 }), box('brick', 6.96, 3.835, 0, 7.45, 3.935, 0.42, { bevel: 0 }), box('brick', 7.37, 3.27, 0, 7.45, 3.835, 0.42, { bevel: 0 }), box('brick', 6.96, 3.27, 0, 7.37, 3.835, 0.045, { bevel: 0 }), box('brick', 6.96, 3.27, 0.37, 7.37, 3.835, 0.42, { bevel: 0 })] },
+  { id: 'firewood', name: 'Firewood', floor: 'P', solid: false, build: [[3.325, 3.43, 3.54, 3.65, 3.765], [3.378, 3.485, 3.595, 3.71], [3.33, 3.432, 3.54]].flatMap((row, j) => row.flatMap((y, i) => { const r = 0.047 + ((i * 3 + j * 2) % 4) * 0.0018, x = 6.985 + ((i * 5 + j * 3) % 4) * 0.007, z = 0.096 + j * 0.091; return [{ t: 'log', mat: 'log', at: [x, y, z], len: 0.34, r }, { t: 'log', mat: 'logend', at: [x - 0.002, y, z], len: 0.01, r: r * 0.87 }]; })) },
   { id: 'plant', name: 'Monstera', floor: 'P', model: 'plant', at: [6.98, 4.86, 0] },
   { id: 'piano', name: 'Upright piano', floor: 'P', model: 'piano', at: [5.62, 4.905, 0], grain: 'x' },
   { id: 'pictures', name: 'Pictures by the table', floor: 'P', solid: false, build: [...picture('art1', 4.87, 6.11, 1.44, 2.18, 0), ...picture('art3', 5.03, 5.55, 0.92, 1.36, 0), ...picture('art2', 5.72, 6.06, 0.92, 1.36, 0)] },
@@ -352,7 +368,7 @@ export const items = [
   { id: 'stair-light', name: 'Warm white LED strip', floor: 'P', solid: false, build: [ledStrip([4.97, 6.422, 0.373], [6.235, 6.422, 1.436], 1), ledStrip([6.49, 5.4332, 1.629], [5.2, 5.4209, 2.749], 1)].flat() },
   washes('light-stairs', 'LED strip above the tall brick wall', 'N', [[[7.33, 5.48, 2.405], [7.303, 7.36, 2.405], 'down', 2.4]]),
   washes('light-cabinet', 'LED strip under the hall cabinets', 'P', [[[1.95, 9.09, 0.214], [4.5, 9.09, 0.214], 'down', 0.55]], { ceiling: false }),
-  sconce('lamp-hall-1', 'P', 2.75, 7.7295, 'y+'), sconce('lamp-hall-2', 'P', 5.6, 7.7315, 'y+'), sconce('lamp-hall-3', 'P', 6.25, 9.482, 'y-'), sconce('lamp-hall-4', 'P', 3.688, 6.98, 'x+'),
+  pictureLight('light-entrance', 2.5, 3.26, 7.7305, 2.29, 1), sconce('lamp-hall-2', 'P', 5.6, 7.7315, 'y+'), sconce('lamp-hall-3', 'P', 6.25, 9.482, 'y-'), sconce('lamp-hall-4', 'P', 3.688, 6.98, 'x+'),
   // ---- separate WC
   washes('light-wc', 'LED strips in the WC', 'P', [[[6.86, 9.68, 0.831], [6.86, 10.76, 0.831], 'up', 0.9], [[4.85, 10.73, 2.06], [5.35, 10.73, 2.06], 'y-', 1.3]], { ceiling: false }),
   { id: 'wc-box', name: 'Cistern box', floor: 'P', build: [box('cement', 6.755, 9.65, 0, 6.9, 10.785, 0.8, { bevel: 0 }), box('walnut', 6.745, 9.65, 0.8, 6.9, 10.785, 0.825, { grain: 'y' })] },
@@ -426,6 +442,7 @@ export const items = [
   { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 3.9, -0.23, 11.8, 9.6, -0.06, { bevel: 0 }), box('pavers', -0.36, 7.72, -0.23, 1.52, 9.72, -0.06, { bevel: 0 })] },
   { id: 'garage', name: 'Neighbouring garage', floor: 'P', build: [box('exterior', -0.36, 9.75, -0.23, 4.38, 13.1, 2.5, { bevel: 0 })] },
   { id: 'balcony', name: 'Balcony', floor: 'N', build: [box('exterior', 7.7, -0.33, -0.25, 8.85, 3.86, -0.08, { bevel: 0 }), box('tile', 7.7, -0.33, -0.08, 8.85, 3.86, -0.06, { bevel: 0 }), ...[[[7.75, -0.3], [8.82, -0.3]], [[8.82, -0.3], [8.82, 3.83]], [[8.82, 3.83], [7.75, 3.83]]].flatMap(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.11); return [bar('black', [...a, 0.95], [...b, 0.95], 0.035), bar('black', [...a, 0.02], [...b, 0.02], 0.025), ...Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return bar('black', [x, y, i % n ? 0.02 : -0.06], [x, y, 0.95], i % n ? 0.012 : 0.035); })]; })] },
+  ...paintings, stairPrints,
   ...ideas,
 ];
 // Doors that open and close when tapped: hinge, other edge, height, and which way they turn (degrees). They turn the other way if you stand there.

@@ -94,6 +94,8 @@ export function buildGeometry({ density = 36 } = {}) {
       for (let i = 0; i + 1 < G.length; i++) for (let j = 0; j + 1 < s.profile.length; j++) { const q = [G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]]; if (len(sub(q[0], q[1])) > 1e-6) T.push([q[0], q[1], q[2]]); if (len(sub(q[2], q[3])) > 1e-6) T.push([q[0], q[2], q[3]]); }
       return T;
     },
+    // round log lying along x
+    log: (s) => rings([s.at[0], s.at[0] + s.len].map((X) => circle(0, 0, 0, s.r, 11).map(([p, q]) => [X, s.at[1] + p, s.at[2] + q]))),
     cyl: (s) => { const n = s.r > 0.03 ? 28 : 8; return rings([circle(...s.at, s.z0, s.r, n), circle(...s.at, s.z1, s.r1, n)]); },
     ball: (s) => rings(Array.from({ length: 13 }, (_, j) => { const a = -Math.PI / 2 + (Math.PI * j) / 12; return circle(s.at[0], s.at[1], s.at[2] + s.r * Math.sin(a), Math.max(1e-7, s.r * Math.cos(a)), 20); }), [false, false]),
     plate: (s) => { const m = s.outline.reduce((a, p) => [a[0] + p[0] / s.outline.length, a[1] + p[1] / s.outline.length], [0, 0]); return rings(s.layers.map(([d, k]) => s.outline.map((p) => [s.at[0] + m[0] + (p[0] - m[0]) * k, s.at[1] - d, s.at[2] + m[1] + (p[1] - m[1]) * k]))); },
@@ -178,7 +180,7 @@ export function buildGeometry({ density = 36 } = {}) {
       fresh();
       const M = models[it.model], a = ((it.turn ?? 0) * Math.PI) / 180, C = Math.cos(a), S = Math.sin(a), o = [it.at[0] + mv[0], it.at[1] + mv[1], it.at[2] + z];
       for (const part of M.parts) {
-        const p = wool(part.pos), x = idx(part.idx), v = (i) => { const X = p[i * 3] / 1e4, Y = p[i * 3 + 1] / 1e4; return [o[0] + X * C - Y * S, o[1] + X * S + Y * C, o[2] + p[i * 3 + 2] / 1e4]; }, T = []; for (let i = 0; i < x.length; i += 3) T.push([v(x[i]), v(x[i + 1]), v(x[i + 2])]);
+        const p = wool(part.pos), x = idx(part.idx), v = (i) => { const X = p[i * 3] / 1e4, Y = p[i * 3 + 1] / 1e4; return [o[0] + X * C - Y * S, o[1] + X * S + Y * C, o[2] + p[i * 3 + 2] / 1e4]; }, T = []; for (let i = 0; i < x.length; i += 3) if (!it.cutAbove || [0, 1, 2].every((j) => p[x[i + j] * 3 + 2] / 1e4 < it.cutAbove)) T.push([v(x[i]), v(x[i + 1]), v(x[i + 2])]); if (!T.length) continue;
         // copies made in SketchUp are mirrored inside out now and then: keep faces pointing outwards where that is clear
         soup(lev, layer, sw(part.mat), T, id, { grain: it.grain ?? (part.mat === 'curtain' ? 'z' : undefined), fine: { tv: 0.3, curtains: 0.3, kidbed: 0.25, tub: 0.25, stove: 0.2, piano: 0.16, sofa: 0.17, bed: 0.2, showertray: 0.3, radiator: 0.3 }[it.model] ?? 0.2 }); T.flat().forEach(grow);
         if (part.mat === 'globe') { let l = [1e9, 1e9, 1e9], h = [-1e9, -1e9, -1e9]; T.flat().forEach((q) => { l = l.map((w, k) => Math.min(w, q[k])); h = h.map((w, k) => Math.max(w, q[k])); }); lights.push({ type: 'globe', at: l.map((w, k) => (w + h[k]) / 2), r: (h[0] - l[0]) / 2 }); }

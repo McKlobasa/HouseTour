@@ -19,6 +19,8 @@ Everything sits in `data/new/`. Edit a file, then run `npm run new`. It takes se
 | Ideas to switch on and off in the tour (button "Options") | `items.js`: the list `options`, and `option: '<id>'` on each piece |
 | Basement: washer, dryer, heating, racks | `items.js`: pieces with `floor: 'K'` |
 | Entrance hall, three designs (pick one under "Options") | `items.js`: `hallCalm`, `hallSlim`, `hallOpen`; gap for shoes: `SHOES` |
+| Paintings at the entrance and behind the sofa (pick one under "Options") | `items.js`: list `art`; pictures in `textures/` |
+| Framed prints on the stairs | `textures/print1.webp` to `print3.webp` (3 : 4) are stand-ins; positions: `stairPrints` in `items.js` |
 | Ideas to try, all off at first | `items.js`: list `ideas`; the switches themselves are in `options` |
 | Oven: under the hob or raised (pick one under "Options") | `items.js`: `ovenByFridge`, `ovenByStove`; height of the raised oven: `ovenTower`. `unless: '<id>'` hides a piece while that idea is on |
 | Height of the kitchen worktop, with everything in and on it | `items.js`: `TOP` |
