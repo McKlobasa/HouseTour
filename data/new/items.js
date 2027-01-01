@@ -138,16 +138,57 @@ const dryingRack = (x, y, hang) => { const L = 0.725, W = 0.28, z = 0.96; return
 const batten = (x0, x1, y) => [box('white', x0, y - 0.03, 1.985, x1, y + 0.03, 2.018, { bevel: 0.003 }), box('strip', x0 + 0.02, y - 0.018, 1.979, x1 - 0.02, y + 0.018, 1.986, { bevel: 0 })];
 const spots = (id, floor, z, list) => ({ id, name: 'Ceiling spots', floor, solid: false, build: list.flatMap(([x, y]) => [cyl('black', x, y, z - 0.012, z, 0.05), cyl('bulb', x, y, z - 0.0145, z - 0.0125, 0.035)]) });
 const tvShape = [[0.0, 3.86], [0.0, 3.43], [3.38, 3.43], ...arc(3.38, 3.83, 0.4, -90, 0), [3.78, 3.9], [3.46, 3.894], [2.2731, 3.8782], [1.786, 3.858]];
-const wardrobe = [[4.62, 9.42], [3.2, 9.42], [3.2, 9.2], ...arc(3.45, 9.2, 0.25, 180, 270), ...arc(4.37, 9.2, 0.25, 270, 360)];
+
+// ---- entrance hall. The wall runs from x 1.85 (front door) to 4.71 (WC door) at y 9.405. Next to the front door only 49 cm are free, further on a cabinet can be 60 cm deep.
+const SHOES = 0.22, HB = 9.405, HT = 2.43, hall = (id, option, name, build, o = {}) => ({ id: `hall-${id}`, option, name, floor: 'P', build, ...o });
+/** hanging cabinet with doors; stop: how deep shoes can slide under it */
+const hung = (mat, x0, x1, depth, n, z0 = SHOES, z1 = HT) => [...cupboard(mat, [x0, HB - depth, z0, x1, HB, z1], 'y-', n), ...(z0 === SHOES ? [box('black', x0, HB - depth + 0.33, 0, x1, HB, SHOES, { bevel: 0 })] : [])];
+const hook = (x, z) => [cyl('brass', x, HB - 0.022, z - 0.018, z + 0.018, 0.018), bar('brass', [x, HB - 0.022, z], [x, HB - 0.065, z + 0.006], 0.011), ball('brass', x, HB - 0.07, z + 0.008, 0.014)];
+/** bench with drawers and a cushion between side panels, hooks for grown-ups at 1.75 m and for a child at 1.0 m, cupboard above */
+const niche = (x0, x1, depth, front, guests, kids) => [
+  ...hung(front, x0, x1, depth, 2, SHOES, 0.39), box('walnut', x0, HB - depth, 0.39, x1, HB, 0.415, { grain: 'x', bevel: 0.003 }), slab('olive', rounded(x0 + 0.03, HB - depth + 0.015, x1 - 0.03, HB - 0.03, 0.03), 0.415, 0.46),
+  box('walnut', x0, HB - 0.018, 0.415, x1, HB, 1.97, { grain: 'z', bevel: 0 }), box('walnut', x0, HB - depth, 0.415, x0 + 0.02, HB, 1.97, { grain: 'z' }), box('walnut', x1 - 0.02, HB - depth, 0.415, x1, HB, 1.97, { grain: 'z' }), ...hung(front, x0, x1, depth, 2, 1.97),
+  ...guests.flatMap((x) => hook(x, 1.75)), ...kids.flatMap((x) => hook(x, 1.0))];
+/** a pair of shoes with the toes to the wall. s: size, 1 is a grown-up's */
+const shoes = (mat, x, y, s = 1) => [-0.055, 0.055].flatMap((d) => [slab('linenwhite', rounded(x + (d - 0.045) * s, y, x + (d + 0.045) * s, y + 0.29 * s, 0.035 * s), 0.002, 0.024), slab(mat, rounded(x + (d - 0.041) * s, y + 0.006, x + (d + 0.041) * s, y + 0.284 * s, 0.034 * s), 0.024, 0.06 * s + 0.01), slab(mat, rounded(x + (d - 0.038) * s, y + 0.01, x + (d + 0.038) * s, y + 0.15 * s, 0.03 * s), 0.06 * s, 0.11 * s)]);
+const scarf = (mat, x, z, w, l) => [[-0.27, 1, 0], [0.24, 0.74, 0.012]].map(([d, k, f]) => box(mat, x + (d - 0.27) * w, HB - 0.085 - f, z - l * k, x + (d + 0.27) * w, HB - 0.072 - f, z + 0.012, { grain: 'z', bevel: 0.005 }));
+const mirrorOn = (x, y, w, z = 1.25, h = 1.7) => ({ mirror: { at: [x, y - 0.0015, z], face: 'y-', w, h } });
+const doorMirror = (id, option, x, y, w) => hall(id, option, 'Full-length mirror', [], { solid: false, ...mirrorOn(x, y, w) });
+const corner = (mat, x, depth, r = 0.1) => [slab(mat, [[x, HB], [x, HB - depth], ...arc(x, HB - depth + r, r, -90, 0, 8), [x + r, HB]], SHOES, HT, { grain: 'z' })];
+const hallCalm = [
+  hall('calm-niche', 'hallcalm', 'Bench with guest hooks', niche(1.87, 2.92, 0.44, 'lacquer', [2.1, 2.3, 2.5, 2.7], [2.0, 2.2])),
+  hall('calm-wardrobe', 'hallcalm', 'Closed wardrobe, 60 cm deep', [...hung('lacquer', 2.92, 4.56, 0.6, 3), ...corner('lacquer', 4.56, 0.6)]),
+  doorMirror('calm-mirror', 'hallcalm', 4.285, HB - 0.6, 0.42),
+  hall('calm-things', 'hallcalm', 'Shoes and scarf', [...shoes('black', 2.2, 8.99), ...shoes('rust', 2.5, 9.0), ...shoes('olive', 2.76, 8.99, 0.55), ...shoes('black', 3.3, 8.83), ...shoes('walnut', 3.62, 8.84), ...scarf('linenwhite', 2.7, 1.75, 0.16, 0.8)], { solid: false }),
+];
+const hallSlim = [
+  hall('slim-left', 'hallslim', 'Closed cabinet, 38 cm deep', hung('walnut', 1.87, 2.79, 0.38, 2)),
+  hall('slim-niche', 'hallslim', 'Bench with guest hooks', niche(2.79, 3.69, 0.38, 'walnut', [3.0, 3.17, 3.34, 3.51], [2.9, 3.08])),
+  hall('slim-right', 'hallslim', 'Closed cabinet, 38 cm deep', [...hung('walnut', 3.69, 4.56, 0.38, 2), ...corner('walnut', 4.56, 0.38)]),
+  doorMirror('slim-mirror', 'hallslim', 4.342, HB - 0.38, 0.34),
+  hall('slim-things', 'hallslim', 'Shoes and scarf', [...shoes('black', 2.15, 9.04), ...shoes('rust', 2.5, 9.05), ...shoes('black', 3.05, 9.04), ...shoes('olive', 3.35, 9.04, 0.55), ...shoes('walnut', 4.0, 9.05), ...scarf('rust', 3.51, 1.75, 0.16, 0.8)], { solid: false }),
+];
+const hallOpen = [
+  hall('open-wall', 'hallopen', 'Slatted wall with hooks', [box('black', 1.87, HB - 0.006, 0.45, 3.62, HB, 2.0, { bevel: 0 }), ...Array.from({ length: 35 }, (_, i) => box('walnut', 1.875 + i * 0.05, HB - 0.022, 0.45, 1.91 + i * 0.05, HB - 0.004, 2.0, { grain: 'z', bevel: 0.002 })), ...[2.1, 2.3, 2.5, 2.7, 2.9, 3.1, 3.3].flatMap((x) => hook(x, 1.75)), ...[2.0, 2.2, 2.4].flatMap((x) => hook(x, 1.0))], { solid: false }),
+  hall('open-bench', 'hallopen', 'Long bench with drawers', [...hung('walnut', 1.87, 3.62, 0.42, 3, SHOES, 0.42), box('walnut', 1.87, HB - 0.42, 0.42, 3.62, HB, 0.45, { grain: 'x', bevel: 0.003 })]),
+  hall('open-top', 'hallopen', 'Closed cupboards above', hung('walnut', 1.87, 3.62, 0.36, 3, 2.0)),
+  hall('open-wardrobe', 'hallopen', 'Closed wardrobe, 60 cm deep', [...hung('walnut', 3.62, 4.56, 0.6, 2), ...corner('walnut', 4.56, 0.6)]),
+  doorMirror('open-mirror', 'hallopen', 4.325, HB - 0.6, 0.36),
+  hall('open-things', 'hallopen', 'Shoes, scarf and cushion', [...shoes('black', 2.15, 9.01), ...shoes('rust', 2.5, 9.02), ...shoes('olive', 2.8, 9.01, 0.55), ...shoes('walnut', 3.2, 9.01), ...scarf('linenwhite', 2.9, 1.75, 0.16, 0.8), ...scarf('olive', 2.3, 1.75, 0.2, 0.7), pillow('rust', 3.35, 9.28, 0.45, 0.42, 0.4, 0.14, 14, 0)], { solid: false }),
+];
+
 
 // Ideas that can be switched on and off in the tour (button "Options"). Give every piece of an idea `option: '<id>'`.
-//   on: whether it shows at first   shadow: [x0, y0, x1, y1, height], the surface it stands on, for its shadow
+//   on: whether it shows at first   group: of the ideas in one group exactly one shows   shadow: [x0, y0, x1, y1, height], the surface it stands on, for its shadow
 // Good for furniture, units and decor. Walls, doors and lamps change the light of the whole room and cannot be an option.
 export const options = [
   { id: 'nook', name: 'Breakfast nook', on: true, shadow: [1.1, 5.06, 2.6, 6.1, 0] },
   { id: 'cosy', name: 'Cushions and sheepskin', on: true },
   { id: 'racks', name: 'Drying racks in the basement', on: true, floor: 'K', shadow: [0.1, 6.45, 3.4, 7.25, 0.006] },
   { id: 'appliances', name: 'Small kitchen appliances', on: true, shadow: [0, 4.04, 1.735, 4.425, TOP] },
+  { id: 'hallcalm', group: 'Entrance hall', name: 'A: closed wardrobe, bench for guests', on: true, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
+  { id: 'hallslim', group: 'Entrance hall', name: 'B: shallow cabinets, widest passage', on: false, shadow: [1.87, 9.025, 4.66, 9.405, 0] },
+  { id: 'hallopen', group: 'Entrance hall', name: 'C: long open bench with hooks', on: false, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
 ];
 export const items = [
   // ---- living and dining room
@@ -207,14 +248,12 @@ export const items = [
   { id: 'toaster', option: 'appliances', name: 'Toaster', floor: 'P', solid: false, build: lift([slab('steel', rounded(1.14, 4.13, 1.41, 4.29, 0.04), 0.822, 0.995), box('black', 1.15, 4.14, 0.812, 1.4, 4.28, 0.824), ...[4.18, 4.235].map((y) => box('gap', 1.175, y - 0.011, 0.994, 1.375, y + 0.011, 0.9965, { bevel: 0 })), box('black', 1.408, 4.195, 0.93, 1.43, 4.225, 0.948)]) },
   { id: 'grill', option: 'appliances', name: 'Electric contact grill', floor: 'P', solid: false, build: lift([box('black', 1.47, 4.1, 0.82, 1.71, 4.37, 0.875, { bevel: 0.004 }), box('steel', 1.47, 4.1, 0.885, 1.71, 4.37, 0.94, { bevel: 0.005 }), bar('black', [1.5, 4.37, 0.915], [1.5, 4.415, 0.93], 0.02), bar('black', [1.68, 4.37, 0.915], [1.68, 4.415, 0.93], 0.02), bar('black', [1.49, 4.415, 0.93], [1.69, 4.415, 0.93], 0.024)]) },
   // ---- hall
-  { id: 'shoe-cabinet', name: 'Shallow hall cabinet', floor: 'P', build: cupboard('walnut', [1.86, 9.19, 0, 3.195, 9.41, 1.9], 'y-', 3) },
-  { id: 'wardrobe', name: 'Rounded wardrobe', floor: 'P', build: [slab('walnut', wardrobe, 0, 2.446, { grain: 'z' }), box('gap', 3.905, 8.9485, 0.0, 3.909, 8.96, 2.446, { bevel: 0 }), box('black', 3.58, 8.94, 0.35, 3.895, 8.951, 2.05, { bevel: 0 }), box('black', 3.919, 8.94, 0.35, 4.24, 8.951, 2.05, { bevel: 0 })] },
-  { id: 'wardrobe-mirror', name: 'Wardrobe mirror', floor: 'P', solid: false, mirror: { at: [3.7375, 8.9385, 1.2], face: 'y-', w: 0.3, h: 1.685 } },
-  { id: 'wardrobe-mirror-2', name: 'Wardrobe mirror', floor: 'P', solid: false, mirror: { at: [4.0795, 8.9385, 1.2], face: 'y-', w: 0.306, h: 1.685 } },
+  // three designs for the wall of the entrance, one at a time. Cabinets hang SHOES above the floor, so shoes slide under them.
+  ...hallCalm, ...hallSlim, ...hallOpen,
   // warm LED strip on the wall, following the stairs 10 cm above the front edges of the steps: lower flight, then upper flight
   { id: 'stair-light', name: 'Warm white LED strip', floor: 'P', solid: false, build: [ledStrip([4.97, 6.422, 0.373], [6.235, 6.422, 1.436], 1), ledStrip([6.49, 5.4332, 1.629], [5.2, 5.4209, 2.749], 1)].flat() },
   washes('light-stairs', 'LED strip above the tall brick wall', 'N', [[[7.33, 5.48, 2.405], [7.303, 7.36, 2.405], 'down', 2.4]]),
-  washes('light-cabinet', 'LED strip on the hall cabinet', 'P', [[[1.9, 9.36, 1.906], [3.15, 9.36, 1.906], 'up', 0.9]], { ceiling: false }),
+  washes('light-cabinet', 'LED strip under the hall cabinets', 'P', [[[1.95, 9.09, 0.214], [4.5, 9.09, 0.214], 'down', 0.55]], { ceiling: false }),
   sconce('lamp-hall-1', 'P', 2.75, 7.7295, 'y+'), sconce('lamp-hall-2', 'P', 5.6, 7.7315, 'y+'), sconce('lamp-hall-3', 'P', 6.25, 9.482, 'y-'), sconce('lamp-hall-4', 'P', 3.688, 6.98, 'x+'),
   // ---- separate WC
   washes('light-wc', 'LED strips in the WC', 'P', [[[6.86, 9.68, 0.831], [6.86, 10.76, 0.831], 'up', 0.9], [[4.85, 10.73, 2.06], [5.35, 10.73, 2.06], 'y-', 1.3]], { ceiling: false }),

@@ -108,11 +108,11 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   // mirrors
   const outline = (m, dx = 0) => { const w = m.w / 2, h = m.h / 2, r = Math.min(m.round ?? 0, w * 0.98), s = new THREE.Shape(), X = (x) => x + dx; s.moveTo(X(-w + r), -h); s.lineTo(X(w - r), -h); if (r) s.absarc(X(w - r), -h + r, r, -Math.PI / 2, 0); s.lineTo(X(w), h - r); if (r) s.absarc(X(w - r), h - r, r, 0, Math.PI / 2); s.lineTo(X(-w + r), h); if (r) s.absarc(X(-w + r), h - r, r, Math.PI / 2, Math.PI); s.lineTo(X(-w), -h + r); if (r) s.absarc(X(-w + r), -h + r, r, Math.PI, Math.PI * 1.5); return s; };
   // mirrors side by side on one wall show one and the same picture, so they are drawn together
-  const panes = []; for (const m of info.mirrors) { const ax = m.face[0] === 'x' ? 0 : 1, p = panes.find(([q]) => q.face === m.face && q.at[ax] === m.at[ax] && q.at[2] === m.at[2] && Math.abs(q.at[1 - ax] - m.at[1 - ax]) < 2); if (p) p.push(m); else panes.push([m]); }
+  const panes = []; for (const m of info.mirrors) { const ax = m.face[0] === 'x' ? 0 : 1, p = panes.find(([q]) => q.face === m.face && q.opt === m.opt && q.at[ax] === m.at[ax] && q.at[2] === m.at[2] && Math.abs(q.at[1 - ax] - m.at[1 - ax]) < 2); if (p) p.push(m); else panes.push([m]); }
   const mirrors = panes.map((list) => {
     const m = list[0], turn = { 'y-': 0, 'y+': Math.PI, 'x+': Math.PI / 2, 'x-': -Math.PI / 2 }[m.face], along = (q) => (q.at[0] - m.at[0]) * Math.cos(turn) + (q.at[1] - m.at[1]) * Math.sin(turn);
     const px = small ? 512 : 1024, R = new Reflector(new THREE.ShapeGeometry(list.map((q) => outline(q, along(q))), 10), { textureWidth: px, textureHeight: px, clipBias: 0.002, color: '#c9cdcb', multisample: small ? 0 : 4 });
-    R.position.set(m.at[0], m.at[2], -m.at[1]); R.rotation.y = turn; R.userData = { level: m.level, kind: 'mirror', list }; world.add(R);
+    R.position.set(m.at[0], m.at[2], -m.at[1]); R.rotation.y = turn; R.userData = { level: m.level, kind: 'mirror', list, opt: m.opt }; world.add(R);
     // only the part of the reflection that the mirror shows is painted
     const draw = R.onBeforeRender, T = R.getRenderTarget(), cam0 = R.getReflectionCamera, v = new THREE.Vector4(); R.geometry.computeBoundingBox(); const bb = R.geometry.boundingBox;
     R.getReflectionCamera = (c) => { const k = cam0.call(R, c); k.layers.mask = 1; return k; };
@@ -129,6 +129,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
 
   // ideas that can be switched on and off, each with the shadow it throws on the surface below
   const options = (info.options ?? []).map((o) => ({ ...o })); try { const kept = JSON.parse(localStorage.getItem('house-options') ?? '{}'); for (const o of options) if (o.id in kept) o.on = !!kept[o.id]; } catch { /* no storage: start with the planned choice */ }
+  for (const g of new Set(options.map((o) => o.group).filter(Boolean))) { const all = options.filter((o) => o.group === g), one = all.find((o) => o.on) ?? all[0]; for (const o of all) o.on = o === one; }
   const shades = (info.shades ?? []).map((q) => {
     const maps = ['day', 'evening'].map((k) => { const s = atob(q[k]), d = new Uint8Array(q.w * q.h * 4); for (let i = 0; i < s.length; i++) { const v = s.charCodeAt(i) / 255; (k === 'day' ? [1, 1, 1] : [0.8, 1, 1.3]).forEach((p, j) => { d[i * 4 + j] = 255 * v ** p; }); /* lamp light turns warmer where it gets darker */ d[i * 4 + 3] = 255; } const t = new THREE.DataTexture(d, q.w, q.h); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }), [x0, y0, x1, y1, z] = q.box;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), new THREE.MeshBasicMaterial({ map: maps[0], toneMapped: false, fog: false, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
@@ -169,7 +170,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     options,
     /** is this piece switched off? */
     off(o) { const n = o.opt ?? o.userData?.opt; return !!n && !options[n - 1].on; },
-    setOption(id, on) { options.find((o) => o.id === id).on = on; try { localStorage.setItem('house-options', JSON.stringify(Object.fromEntries(options.map((o) => [o.id, o.on])))); } catch { /* not kept */ } },
+    setOption(id, on) { const it = options.find((o) => o.id === id); if (it.group && on) for (const o of options) if (o.group === it.group) o.on = false; it.on = on; try { localStorage.setItem('house-options', JSON.stringify(Object.fromEntries(options.map((o) => [o.id, o.on])))); } catch { /* not kept */ } },
     /** reflections are taken again after an idea came or went */
     refresh() { around.forget(); },
     /** jump to a spot: brightness and reflections of that place at once */
@@ -177,7 +178,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     setEvening(v, me) { evening = v ? 1 : 0; exposure = 0; tune0(); around.settle(me, evening); adapt(around.share); },
     /** moves doors and the eye; returns true while something is still changing */
     step(dt, me, walking) {
-      let busy = false; if (walking) for (const R of mirrors) { const v = mirrorsReady && R.userData.list.some((m) => sees(me, m)); if (v !== R.visible) { R.visible = v; busy = true; } }
+      let busy = false; if (walking) for (const R of mirrors) { const v = mirrorsReady && !this.off(R) && R.userData.list.some((m) => sees(me, m)); if (v !== R.visible) { R.visible = v; busy = true; } }
       if (around.step(dt, walking ? me : null, evening, mirrorsReady)) busy = true; if (adapt(walking ? around.share : OVERALL)) busy = true;
       for (const d of doors) if (swing(d, dt, walking && me)) { d.g.rotation.y = d.angle + d.turn; busy = true; }
       return busy;

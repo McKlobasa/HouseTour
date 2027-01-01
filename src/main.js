@@ -95,10 +95,12 @@ async function show(id) {
 }
 // A list of ideas to switch on and off while walking around.
 function listOptions() {
-  $('#opts').hidden = !rich.options.length; $('#optlist').replaceChildren(...rich.options.map((o) => {
-    const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = o.on; c.dataset.option = o.id;
-    c.onchange = () => { rich.setOption(o.id, c.checked); rebuild(); rich.refresh(); const [x, y] = nav.push(me.x, me.y, me.z); me = { ...me, x, y }; dirty = true; }; l.append(c, o.name); return l;
-  }));
+  const list = $('#optlist'); let group; $('#opts').hidden = !rich.options.length; list.replaceChildren();
+  for (const o of rich.options) {
+    if (o.group !== group) { group = o.group; if (group) { const h = document.createElement('b'); h.textContent = group; list.append(h); } }
+    const l = document.createElement('label'), c = document.createElement('input'); c.type = o.group ? 'radio' : 'checkbox'; if (o.group) c.name = o.group; c.checked = o.on; c.dataset.option = o.id;
+    c.onchange = () => { rich.setOption(o.id, c.checked); rebuild(); rich.refresh(); const [x, y] = nav.push(me.x, me.y, me.z); me = { ...me, x, y }; dirty = true; }; l.append(c, o.name); list.append(l);
+  }
 }
 $('#opts').onclick = () => { const open = $('#optlist').hidden; $('#optlist').hidden = !open; $('#opts').setAttribute('aria-expanded', open); };
 for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { rich?.setEvening(b.dataset.light === 'evening', me); document.querySelectorAll('[data-light]').forEach((c) => c.setAttribute('aria-pressed', c === b)); dirty = true; };

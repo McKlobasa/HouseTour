@@ -39,6 +39,7 @@ export const materials = {
   brassmatt: { name: 'Satin brass', color: '#c0924f', rough: 0.5, metal: 0.3 },
   iron: { name: 'Cast iron', color: '#232221', rough: 0.55, metal: 0.4 },
   gap: { name: 'Shadow gap', color: '#0d0a08', rough: 1 },
+  lacquer: { name: 'Beige lacquer, like the walls', color: '#cbc6bc', rough: 0.5 },
   white: { name: 'White lacquer', color: '#ebe9e3', rough: 0.4 },
   coral: { name: 'Coral shell', color: '#d9604f', rough: 0.45 },
   piano: { name: 'Piano, dark walnut', map: 'walnut', color: '#8a7468', size: [0.9, 2.4], rough: 0.2, bump: 0.15, wood: true },

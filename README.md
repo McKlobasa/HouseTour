@@ -18,6 +18,7 @@ Everything sits in `data/new/`. Edit a file, then run `npm run new`. It takes se
 | Sun, sky, lamp strength and warmth | `lights.js` |
 | Ideas to switch on and off in the tour (button "Options") | `items.js`: the list `options`, and `option: '<id>'` on each piece |
 | Basement: washer, dryer, heating, racks | `items.js`: pieces with `floor: 'K'` |
+| Entrance hall, three designs (pick one under "Options") | `items.js`: `hallCalm`, `hallSlim`, `hallOpen`; gap for shoes: `SHOES` |
 | Height of the kitchen worktop, with everything in and on it | `items.js`: `TOP` |
 | LED strips, wall lamps, picture lights | `items.js`: `washes(…)`, `sconce(…)`, `pictureLight(…)` |
 | Walls, openings, doors, stairs | `plan.js` (written as changes to the existing house) |

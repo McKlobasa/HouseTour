@@ -173,7 +173,7 @@ export function buildGeometry({ density = 36 } = {}) {
     }
     for (const g of it.glass ?? []) glass.push({ level: lev, poly: [[g[0], g[1]], [g[3], g[1]], [g[3], g[4]], [g[0], g[4]]], z0: g[2] + z, z1: g[5] + z });
     for (const l of it.lights ?? []) { const p = (v) => [v[0] + mv[0], v[1] + mv[1], v[2] + z]; lights.push({ type: 'wallstrip', a: p(l.a), b: p(l.b), r: l.to, m: len(sub(l.b, l.a)) * (l.strength ?? 1), power: l.power }); }
-    if (it.mirror) mirrors.push({ ...it.mirror, at: [it.mirror.at[0] + mv[0], it.mirror.at[1] + mv[1], it.mirror.at[2] + z], level: lev });
+    if (it.mirror) mirrors.push({ ...it.mirror, at: [it.mirror.at[0] + mv[0], it.mirror.at[1] + mv[1], it.mirror.at[2] + z], level: lev, opt: optOf || undefined });
     if (outside && it.solid !== false) for (const s of it.build.filter((q) => q.t === 'box')) solidItems.push({ id: it.id, box: [...s.a, ...s.b].map((v, k) => (k % 3 === 2 ? v + z : v)) });
     else if (it.solid !== false) { for (const g of it.glass ?? []) parts.push([g[0], g[1], g[2] + z, g[3], g[4], g[5] + z]); for (const b of parts) if (b[3] > b[0] && b[2] < z + 1.6) solidItems.push({ id: it.id, box: b.map((v) => +v.toFixed(3)) }); }
     if (optOf) for (const s of solidItems.slice(s0n)) s.opt = optOf;
