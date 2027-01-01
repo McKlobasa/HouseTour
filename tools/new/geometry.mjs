@@ -7,8 +7,8 @@ const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.im
 
 export function buildGeometry({ density = 36 } = {}) {
   const H = applyPlan(JSON.parse(fs.readFileSync('data/current/house.json'))), models = JSON.parse(fs.readFileSync('data/new/models.json'));
-  const chunks = new Map(), charts = [], names = ['']; let doorOf = -1, optOf = 0; // 0: always there, otherwise the number of its option
-  const chunk = (level, layer, mat, mode) => { const k = [level, layer, mat, mode, doorOf, optOf].join('|'); return chunks.get(k) ?? chunks.set(k, { level, layer, mat, mode, door: doorOf, opt: optOf, pos: [], nrm: [], uv: [], lm: [], item: [] }).get(k); };
+  const chunks = new Map(), charts = [], names = ['']; let doorOf = -1, optOf = 0, notOf = 0; // notOf: one bit for every option that hides the piece. optOf 0: always there, otherwise the number of its option
+  const chunk = (level, layer, mat, mode) => { const k = [level, layer, mat, mode, doorOf, optOf, notOf].join('|'); return chunks.get(k) ?? chunks.set(k, { level, layer, mat, mode, door: doorOf, opt: optOf, not: notOf, pos: [], nrm: [], uv: [], lm: [], item: [] }).get(k); };
   // picture coordinates: seen along the main direction of the surface, wood grain along `grain`
   const uvOf = (mat, p, n, grain, off = 0) => {
     const m = materials[mat], s = m.size ?? [1, 1], a = n.map(Math.abs), ax = a[2] >= a[0] && a[2] >= a[1] ? 2 : a[0] > a[1] ? 0 : 1; let u = ax === 0 ? 1 : 0, v = ax === 2 ? 1 : 2;
@@ -28,15 +28,19 @@ export function buildGeometry({ density = 36 } = {}) {
     const smooth = (i, j) => o.round && N[i].n[0] * N[j].n[0] + N[i].n[1] * N[j].n[1] > 0.8 && N[i].n[0] * N[j].n[0] + N[i].n[1] * N[j].n[1] < 0.9999;
     P.forEach((a, i) => {
       const b = P[(i + 1) % P.length], { n, L } = N[i], mat = s.side(i); run += L; if (mat === null || L < 1e-4) return;
+      // parts of an end that lean against a neighbouring wall are left out, they would shine through as a thin line
+      let open = [[s.z0, s.z1]]; for (const [u, v] of s.cover?.(i) ?? []) open = open.flatMap(([p, q]) => [[p, Math.min(q, u)], [Math.max(p, v), q]].filter(([c, d]) => d - c > 1e-4));
+      for (const [za, zb] of open) {
       const pr = (i - 1 + P.length) % P.length, nx = (i + 1) % P.length, na = smooth(pr, i) ? unit(n.map((v, k) => v + N[pr].n[k])) : n, nb = smooth(i, nx) ? unit(n.map((v, k) => v + N[nx].n[k])) : n;
-      const q = [[...a, s.z0], [...b, s.z0], [...b, s.z1], [...a, s.z1]], st = [[0, 0], [1, 0], [1, 1], [0, 1]], nn = [na, nb, nb, na];
+      const q = [[...a, za], [...b, za], [...b, zb], [...a, zb]], st = [[0, 0], [1, 0], [1, 1], [0, 1]], nn = [na, nb, nb, na];
       const uv = q.map((p, k) => { if (!o.round) return uvOf(mat, p, n, g(mat), off); const z = materials[mat].size ?? [1, 1], al = (k === 0 || k === 3 ? run - L : run), hz = g(mat) !== 2; return hz ? [p[2] / z[0] + off, al / z[1]] : [al / z[0] + off, p[2] / z[1]]; });
-      const ch = mat === 'slab' ? -1 : charts.length; if (ch >= 0) chart(L, H0, dens, (x, y) => [[a[0] + (b[0] - a[0]) * x + n[0] * (o.lift ?? 0), a[1] + (b[1] - a[1]) * x + n[1] * (o.lift ?? 0), s.z0 + H0 * y], unit(mix(na, nb, x))], undefined, s.thin?.(i, L));
+      const ch = mat === 'slab' ? -1 : charts.length; if (ch >= 0) chart(L, zb - za, dens, (x, y) => [[a[0] + (b[0] - a[0]) * x + n[0] * (o.lift ?? 0), a[1] + (b[1] - a[1]) * x + n[1] * (o.lift ?? 0), za + (zb - za) * y], unit(mix(na, nb, x))], undefined, s.thin?.(i, L)).house = item === 0;
       const c = chunk(level, layer, mat, ch < 0 ? 'flat' : 'map'); for (const t of [[0, 1, 2], [0, 2, 3]]) push(c, t.map((k) => q[k]), t.map((k) => nn[k]), t.map((k) => uv[k]), ch, t.map((k) => st[k]), item);
+      }
     });
     const tri = ShapeUtils.triangulateShape(P.map((q) => new Vector2(...q)), []);
     for (const [mat, z, n] of [[s.top, s.z1, 1], [s.bottom, s.z0, -1]]) {
-      if (mat === null) continue; const ch = mat === 'slab' ? -1 : charts.length, nn = [0, 0, n]; if (ch >= 0) chart(d[0], d[1], dens, (x, y) => [[lo[0] + d[0] * x, lo[1] + d[1] * y, z + n * (o.lift ?? 0)], nn], P);
+      if (mat === null) continue; const ch = mat === 'slab' ? -1 : charts.length, nn = [0, 0, n]; if (ch >= 0) chart(d[0], d[1], dens, (x, y) => [[lo[0] + d[0] * x, lo[1] + d[1] * y, z + n * (o.lift ?? 0)], nn], P).house = item === 0;
       const c = chunk(level, layer, mat, ch < 0 ? 'flat' : 'map');
       for (const f of tri) { const t = n > 0 ? f : [f[0], f[2], f[1]]; push(c, t.map((k) => [...P[k], z]), nn, t.map((k) => uvOf(mat, [...P[k], z], nn, g(mat), off)), ch, t.map((k) => [(P[k][0] - lo[0]) / d[0], (P[k][1] - lo[1]) / d[1]]), item); }
     }
@@ -119,19 +123,28 @@ export function buildGeometry({ density = 36 } = {}) {
     return P.map((q, i) => { const a = E[(i - 1 + n) % n], b = E[i], c = a.u[0] * b.u[1] - a.u[1] * b.u[0]; if (!a.k && !b.k) return q; if (Math.abs(c) < 0.25) return a.k && b.k ? b.p : q; const t = ((b.p[0] - a.p[0]) * b.u[1] - (b.p[1] - a.p[1]) * b.u[0]) / c; return [a.p[0] + a.u[0] * t, a.p[1] + a.u[1] * t]; }); };
   const area = (P) => P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - a[1] * b[0]; }, 0);
   // thin bands between the floors join the wall they belong to, so tall walls stay in one piece
-  const merged = buildSolids(H); for (const w of merged) if (w.kind === 'wall') { const k = JSON.stringify(w.poly); for (let i = merged.length - 1; i >= 0; i--) { const b = merged[i]; if (b === w || !['strip', 'ceiling'].includes(b.kind) || b.z1 - b.z0 > 0.06 || JSON.stringify(b.poly) !== k) continue; if (Math.abs(b.z0 - w.z1) < 1e-6) { w.z1 = b.z1; b.gone = true; } else if (Math.abs(b.z1 - w.z0) < 1e-6) { w.z0 = b.z0; b.gone = true; } } }
+  const merged = buildSolids(H);
+  // measured corners that miss each other by a few millimetres would show as thin bright lines on the wall: join them
+  { const spots = [], band = (w) => ['strip', 'ceiling'].includes(w.kind) && w.z1 - w.z0 <= 0.06; for (const w of [...merged.filter((q) => q.kind === 'wall'), ...merged.filter(band)]) { const to = w.poly.map((q) => { const near = spots.find((k) => Math.hypot(k[0] - q[0], k[1] - q[1]) < 0.0036); if (near) return near; spots.push(q); return q; }), keep = to.map((_, i) => i).filter((i) => to[i] !== to[(i + 1) % to.length]), side = w.side; if (keep.length > 2) { w.poly = keep.map((i) => to[i]); w.side = (i) => side(keep[i]); } } }
+  for (const w of merged) if (w.kind === 'wall') { const k = JSON.stringify(w.poly); for (let i = merged.length - 1; i >= 0; i--) { const b = merged[i]; if (b === w || !['strip', 'ceiling'].includes(b.kind) || b.z1 - b.z0 > 0.06 || JSON.stringify(b.poly) !== k) continue; if (Math.abs(b.z0 - w.z1) < 1e-6) { w.z1 = b.z1; b.gone = true; } else if (Math.abs(b.z1 - w.z0) < 1e-6) { w.z0 = b.z0; b.gone = true; } } }
   const solids = merged.filter((s) => !s.gone).map((s) => (['wall', 'ceiling', 'floor'].includes(s.kind) && area(s.poly) > 0 ? { ...s, poly: reach(s.poly, (i) => s.side(i) === 'slab') } : s)), glass = [];
   // doors stand in a walnut lining
   const lined = doors.map((d) => { const m = [(d.hinge[0] + d.edge[0]) / 2, (d.hinge[1] + d.edge[1]) / 2]; return H.openings.filter((o) => o.level === d.floor).map((o) => ({ o, q: Math.hypot(o.poly.reduce((s, p) => s + p[0] / o.poly.length, 0) - m[0], o.poly.reduce((s, p) => s + p[1] / o.poly.length, 0) - m[1]) })).sort((a, b) => a.q - b.q)[0].o; });
   const lining = (s, i) => { const a = s.poly[i], b = s.poly[(i + 1) % s.poly.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return lined.some((o) => s.z0 < o.z1 && s.z1 > o.z0 && o.poly.some((p, k) => { const q = o.poly[(k + 1) % o.poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, t = ((m[0] - p[0]) * (q[0] - p[0]) + (m[1] - p[1]) * (q[1] - p[1])) / L / L; return t > 0 && t < 1 && Math.abs((m[0] - p[0]) * (q[1] - p[1]) - (m[1] - p[1]) * (q[0] - p[0])) / L < 0.03; })); };
   // bits of outer wall that peek into a room by a few millimetres get the wall paint
   const indoors = (s, i) => { const a = s.poly[i], b = s.poly[(i + 1) % s.poly.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; return H.rooms.some((r) => r.floor < s.z1 && r.ceil > s.z0 && Array.from({ length: 8 }, (_, k) => [m[0] + 0.05 * Math.cos(k * 0.785), m[1] + 0.05 * Math.sin(k * 0.785)]).some((q) => pointInPoly(r.poly, ...q))); };
+  // a door frame sits flat on its wall on both sides, also where the two sides of the wall are not parallel
+  for (const o of lined) { const own = solids.filter((s) => s.id === o.id && s.kind === 'joinery'), one = own[0]; if (!one) continue; for (const s of own) solids.splice(solids.indexOf(s), 1);
+    const ccw = area(one.poly) > 0, out = area(o.poly) > 0 ? 1 : -1, W = o.poly.map((a, i) => [a, o.poly[(i + 1) % o.poly.length]]).sort((p, q) => Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) - Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1])).slice(0, 2), top = Math.max(...own.map((s) => s.z1)), low = Math.min(...own.map((s) => s.z0));
+    for (const [a, b] of W) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [t[1] * out, -t[0] * out], at = (u, d) => [a[0] + t[0] * u + n[0] * d, a[1] + t[1] * u + n[1] * d];
+      for (const [u, v, z] of [[-0.07, 0, low], [L, L + 0.07, low], [0, L, top - 0.07]]) { const poly = [at(u, 0), at(v, 0), at(v, 0.016), at(u, 0.016)]; solids.push({ ...one, poly: area(poly) > 0 === ccw ? poly : poly.reverse(), z0: z, z1: top }); } } }
+  const walls = solids.filter((s) => s.kind === 'wall'), covers = (s, i) => { const a = s.poly[i], b = s.poly[(i + 1) % s.poly.length]; return walls.filter((w) => w !== s && lvl(w) === lvl(s)).flatMap((w) => (w.poly.some((p, k) => { const q = w.poly[(k + 1) % w.poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1e-4) return false; const t = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], on = (v) => { const u = (v[0] - p[0]) * t[0] + (v[1] - p[1]) * t[1]; return u > -0.002 && u < L + 0.002 && Math.abs((v[0] - p[0]) * t[1] - (v[1] - p[1]) * t[0]) < 0.001; }; return on(a) && on(b) && (b[0] - a[0]) * t[0] + (b[1] - a[1]) * t[1] < 0; }) ? [[w.z0, w.z1]] : [])); };
   for (const s of solids) {
     const room = s.kind === 'floor' || (s.kind === 'ceiling' && H.rooms.some((r) => r.id === s.id)), f = (k) => { const m = finish(k); return m === 'slab' && room ? 'stringer' : m; };
     if (s.kind === 'glass') { glass.push({ level: lvl(s), poly: s.poly, z0: s.z0, z1: s.z1 }); continue; }
     const level = lvl(s), out = s.kind !== 'floor' && s.kind !== 'ceiling' && s.poly.every((_, i) => ['exterior', 'slab', 'reveal'].includes(s.side(i))), small = s.kind === 'joinery' || s.kind === 'leaf';
     // parts of the floor build-up that nobody sees
-    const doorTop = s.opening && lined.some((o) => o.id === s.opening), t = { ...s, thin: (i, L) => s.kind === 'wall' && (L < 0.035 || (s.side(i) === 'exterior' && indoors(s, i))), side: (i) => (s.kind === 'wall' && (s.side(i) === 'reveal' || !s.opening) && lining(s, i) ? 'walnut' : s.side(i) === 'exterior' && indoors(s, i) ? 'paint' : f(s.side(i))), top: s.kind === 'floor' || s.kind === 'stair' || small || s.kind === 'fixture' || f(s.top) !== 'stringer' ? f(s.top) : null, bottom: room && s.kind === 'floor' ? (level === 'P' && s.id === 'P5' ? 'stringer' : null) : doorTop && s.bottom === 'reveal' ? 'walnut' : f(s.bottom) };
+    const doorTop = s.opening && lined.some((o) => o.id === s.opening), t = { ...s, cover: s.kind === 'wall' ? (i) => covers(s, i) : undefined, thin: (i, L) => s.kind === 'wall' && (L < 0.035 || (s.side(i) === 'exterior' && indoors(s, i))), side: (i) => (s.kind === 'wall' && (s.side(i) === 'reveal' || !s.opening) && lining(s, i) ? 'walnut' : s.side(i) === 'exterior' && indoors(s, i) ? 'paint' : f(s.side(i))), top: s.kind === 'floor' || s.kind === 'stair' || small || s.kind === 'fixture' || f(s.top) !== 'stringer' ? f(s.top) : null, bottom: room && s.kind === 'floor' ? (level === 'P' && s.id === 'P5' ? 'stringer' : null) : doorTop && s.bottom === 'reveal' ? 'walnut' : f(s.bottom) };
     const wood = small && !/frame/.test(s.side(0)) || s.kind === 'stair';
     const perSide = (i) => (s.side(i) === 'exterior' && !indoors(s, i) ? 8 : 0), d = level === 'K' ? 14 : out ? 8 : s.kind === 'ceiling' ? Math.min(20, density) : density;
     if (!out && s.poly.some((_, i) => perSide(i))) { // outer walls: coarse outside, fine inside
@@ -144,7 +157,7 @@ export function buildGeometry({ density = 36 } = {}) {
   const lights = [], mirrors = [], solidItems = [], F = { P: 0, N: 2.645, K: -2.151 };
   for (const it of items) {
     if (it.hidden) continue;
-    optOf = it.option ? options.findIndex((o) => o.id === it.option) + 1 : 0; if (it.option && !optOf) throw new Error(`no option called ${it.option}`); const s0n = solidItems.length;
+    optOf = it.option ? options.findIndex((o) => o.id === it.option) + 1 : 0; if (it.option && !optOf) throw new Error(`no option called ${it.option}`); notOf = [it.unless ?? []].flat().reduce((m, k) => { const i = options.findIndex((o) => o.id === k); if (i < 0) throw new Error(`no option called ${k}`); return m | (1 << (i + 1)); }, 0); const s0n = solidItems.length;
     const id = names.push(it.name) - 1, z = F[it.floor] + (it.move?.[2] ?? 0), mv = [it.move?.[0] ?? 0, it.move?.[1] ?? 0], sw = (m) => it.swap?.[m] ?? m, layer = it.ceiling || it.id.startsWith('spots') ? 'c' : ['terrace', 'paving', 'garage', 'balcony'].includes(it.id) ? 'o' : '', lev = it.id === 'spots-basement' ? 'K' : it.floor, outside = ['terrace', 'paving', 'garage', 'balcony'].includes(it.id), parts = []; let B;
     // every part of a piece is an obstacle of its own, so you can walk under beams and between units
     const fresh = () => { B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; parts.push(B); }; fresh();
@@ -152,7 +165,7 @@ export function buildGeometry({ density = 36 } = {}) {
     for (const s0 of it.build ?? []) {
       fresh();
       const s = { ...s0, mat: sw(s0.mat) }, sh = (p) => [p[0] + mv[0], p[1] + mv[1], ...p.slice(2)];
-      if (s.t === 'box') { s.a = sh(s.a); s.b = sh(s.b); box(lev, layer, s, z, outside ? 8 : density, id); grow([s.a[0], s.a[1], s.a[2] + z]); grow([s.b[0], s.b[1], s.b[2] + z]); if (s.mat === 'strip') lights.push({ type: 'strip', a: [s.a[0], (s.a[1] + s.b[1]) / 2, s.a[2] + z - 0.004], b: [s.b[0], (s.a[1] + s.b[1]) / 2, s.a[2] + z - 0.004] }); }
+      if (s.t === 'box') { s.a = sh(s.a); s.b = sh(s.b); box(lev, layer, s, z, outside ? 8 : density, id); grow([s.a[0], s.a[1], s.a[2] + z]); grow([s.b[0], s.b[1], s.b[2] + z]); if (s.mat === 'strip' && !optOf) lights.push({ type: 'strip', a: [s.a[0], (s.a[1] + s.b[1]) / 2, s.a[2] + z - 0.004], b: [s.b[0], (s.a[1] + s.b[1]) / 2, s.a[2] + z - 0.004] }); }
       else if (s.t === 'prism') { const poly = s.poly.map(sh); prism(lev, layer, { poly, z0: s.z0 + z, z1: s.z1 + z, side: () => s.mat, top: s.mat, bottom: s.mat }, density, id, { round: true, lift: s.lift, grain: s.grain, off: hash(s.z0 + it.id) }); poly.forEach((p) => { grow([...p, s.z0 + z]); grow([...p, s.z1 + z]); }); }
       else {
         const up = (p) => [p[0], p[1], p[2] + z], q = { ...s }; if (s.t === 'bar') { q.a = up(sh(s.a)); q.b = up(sh(s.b)); } else if (s.t === 'glaze') { q.line = s.line.map(sh); q.profile = s.profile.map(([o, h]) => [o, h + z]); } else if (s.t === 'cyl') { q.at = sh(s.at); q.z0 += z; q.z1 += z; } else q.at = up(sh(s.at));
@@ -176,9 +189,9 @@ export function buildGeometry({ density = 36 } = {}) {
     if (it.mirror) mirrors.push({ ...it.mirror, at: [it.mirror.at[0] + mv[0], it.mirror.at[1] + mv[1], it.mirror.at[2] + z], level: lev, opt: optOf || undefined });
     if (outside && it.solid !== false) for (const s of it.build.filter((q) => q.t === 'box')) solidItems.push({ id: it.id, box: [...s.a, ...s.b].map((v, k) => (k % 3 === 2 ? v + z : v)) });
     else if (it.solid !== false) { for (const g of it.glass ?? []) parts.push([g[0], g[1], g[2] + z, g[3], g[4], g[5] + z]); for (const b of parts) if (b[3] > b[0] && b[2] < z + 1.6) solidItems.push({ id: it.id, box: b.map((v) => +v.toFixed(3)) }); }
-    if (optOf) for (const s of solidItems.slice(s0n)) s.opt = optOf;
+    for (const s of solidItems.slice(s0n)) { if (optOf) s.opt = optOf; if (notOf) s.not = notOf; }
   }
-  optOf = 0;
+  optOf = notOf = 0;
   // the surface under an option is measured with and without it, which gives its shadow
   const shades = options.flatMap((o, i) => { if (!o.shadow) return []; const [x0, y0, x1, y1, z] = o.shadow, id = charts.length; for (const q of [0, i + 1]) { optOf = q; chart(x1 - x0, y1 - y0, density, (x, y) => [[x0 + (x1 - x0) * x, y0 + (y1 - y0) * y, z + F[o.floor ?? 'P']], [0, 0, 1]]); } optOf = 0; return [{ opt: i + 1, a: id, b: id + 1, box: [x0, y0, x1, y1, z + F[o.floor ?? 'P']], level: o.floor ?? 'P' }]; });
   // ---- doors, drawn closed around their hinge at 0,0,0

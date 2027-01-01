@@ -50,7 +50,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${mode === 'map' ? 'attribute vec2 lm; varying vec2 vLm;' : mode === 'corner' ? 'attribute vec3 day; attribute vec3 eve; varying vec3 vDay; varying vec3 vEve;' : ''}`)
         .replace('#include <uv_vertex>', `#include <uv_vertex>\n${mode === 'map' ? 'vLm = vec2(lm.x, 1. - lm.y);' : mode === 'corner' ? 'vDay = day * day; vEve = eve * eve;' : ''}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uEve, uOut, uMid, uShine; uniform vec2 uRange;${sheen ? 'uniform vec3 uSheen;' : ''}\n${mode === 'map' ? 'uniform sampler2D uDayMap, uEveMap; varying vec2 vLm;' : mode === 'corner' ? 'varying vec3 vDay; varying vec3 vEve;' : ''}
-        vec3 storedLight() { ${mode === 'map' ? 'vec3 a = texture2D(uDayMap, vLm).rgb, b = texture2D(uEveMap, vLm).rgb; return mix(a * a * uRange.x, b * b * uRange.y, uEve);' : mode === 'corner' ? 'return mix(vDay * uRange.x, vEve * uRange.y, uEve);' : `return mix(vec3(${key === 'slab' ? '.25' : '5.4'}), vec3(${key === 'slab' ? '.2' : '.12'}), uEve);`} }`)
+        vec3 storedLight() { ${mode === 'map' ? 'vec3 a = texture2D(uDayMap, vLm).rgb, b = texture2D(uEveMap, vLm).rgb; a *= a; b *= b; return mix(a * a * uRange.x, b * b * uRange.y, uEve);' : mode === 'corner' ? 'return mix(vDay * uRange.x, vEve * uRange.y, uEve);' : `return mix(vec3(${key === 'slab' ? '.25' : '5.4'}), vec3(${key === 'slab' ? '.2' : '.12'}), uEve);`} }`)
         .replace('#include <lights_fragment_maps>', `
           vec3 stored = storedLight();
           #if defined(USE_NORMALMAP_TANGENTSPACE)
@@ -81,9 +81,9 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     if (c.lm !== undefined) g.setAttribute('lm', new THREE.BufferAttribute(steps(Uint16Array, c.lm, c.n * 2, 2), 2, true));
     if (c.day !== undefined) { g.setAttribute('day', new THREE.BufferAttribute(steps(Uint8Array, c.day, c.n * 4, 4), 4, true)); g.setAttribute('eve', new THREE.BufferAttribute(steps(Uint8Array, c.eve, c.n * 4, 4), 4, true)); }
     g.setIndex(new THREE.BufferAttribute(steps(c.big ? Uint32Array : Uint16Array, c.idx, c.i, 1), 1));
-    const m = new THREE.Mesh(g, make(c.mat, c.mode, c.layer === 'o')); m.scale.setScalar(1 / 2000); m.userData = { level: c.level, kind: c.layer === 'c' ? 'ceiling' : '', opt: c.opt, names: at(Uint8Array, c.name, c.n), mat: c.mat };
+    const m = new THREE.Mesh(g, make(c.mat, c.mode, c.layer === 'o')); m.scale.setScalar(1 / 2000); m.userData = { level: c.level, kind: c.layer === 'c' ? 'ceiling' : '', opt: c.opt, not: c.not, names: at(Uint8Array, c.name, c.n), mat: c.mat };
     m.castShadow = !['globe', 'bulb', 'strip'].includes(c.mat); m.receiveShadow = c.mode !== 'flat'; m.matrixAutoUpdate = false; m.updateMatrix(); (c.door >= 0 ? doorGroups[c.door] : world).add(m);
-    const key = [c.level, c.layer === 'c', c.door, c.opt ?? 0, !!materials[c.mat].double].join(); if (!shells.has(key)) shells.set(key, { c, list: [] }); shells.get(key).list.push(g);
+    const key = [c.level, c.layer === 'c', c.door, c.opt ?? 0, c.not ?? 0, !!materials[c.mat].double].join(); if (!shells.has(key)) shells.set(key, { c, list: [] }); shells.get(key).list.push(g);
   }
   // First only the depth of everything is drawn, in a few plain pieces, so that costly surfaces hidden behind others are never painted.
   // Phones sort that out themselves. Mirrors do without.
@@ -91,12 +91,12 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     let n = 0, t = 0; for (const g of list) { n += g.attributes.position.count; t += g.index.count; } const P = new Int16Array(n * 4), X = new Uint32Array(t); n = t = 0;
     for (const g of list) { P.set(g.attributes.position.array, n * 4); const a = g.index.array; for (let i = 0; i < a.length; i++) X[t + i] = a[i] + n; n += g.attributes.position.count; t += a.length; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 4)); g.setIndex(new THREE.BufferAttribute(X, 1)); const m = new THREE.Mesh(g, depthOnly[materials[c.mat].double ? 1 : 0]);
-    m.scale.setScalar(1 / 2000); m.matrixAutoUpdate = false; m.updateMatrix(); m.renderOrder = -10; m.layers.set(1); m.raycast = () => {}; m.userData = { level: c.level, kind: c.layer === 'c' ? 'ceiling' : '', opt: c.opt }; (c.door >= 0 ? doorGroups[c.door] : world).add(m);
+    m.scale.setScalar(1 / 2000); m.matrixAutoUpdate = false; m.updateMatrix(); m.renderOrder = -10; m.layers.set(1); m.raycast = () => {}; m.userData = { level: c.level, kind: c.layer === 'c' ? 'ceiling' : '', opt: c.opt, not: c.not }; (c.door >= 0 ? doorGroups[c.door] : world).add(m);
   }
   let filler; // sunlight must not creep in where walls and ceilings meet, so shadows come from copies that overlap a little
   {
     const grow = (P, r) => P.map((p, i) => { const a = P[(i - 1 + P.length) % P.length], b = P[(i + 1) % P.length], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], l = Math.hypot(...u) || 1, m = Math.hypot(...v) || 1, n = [u[1] / l, -u[0] / l], q = [v[1] / m, -v[0] / m], k = r / Math.max(0.35, 1 + n[0] * q[0] + n[1] * q[1]); return [p[0] + (n[0] + q[0]) * k, p[1] + (n[1] + q[1]) * k]; });
-    const shell = (pos, wall, slab, rise, dz) => { for (const s of buildSolids(H)) { if (!['wall', 'ceiling', 'floor'].includes(s.kind)) continue; const P = grow(s.poly, s.kind === 'wall' ? wall : slab), top = s.z1 + (s.kind === 'ceiling' ? rise : 0) - dz, low = s.z0 + dz, V = (p, z) => pos.push(p[0], z, -p[1]); P.forEach((a, i) => { const b = P[(i + 1) % P.length]; V(a, low); V(b, low); V(b, top); V(a, low); V(b, top); V(a, top); }); for (const t of THREE.ShapeUtils.triangulateShape(P.map((q) => new THREE.Vector2(...q)), [])) { for (const k of t) V(P[k], top); for (const k of [t[0], t[2], t[1]]) V(P[k], low); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
+    const shell = (pos, wall, slab, rise, dz) => { for (const s of buildSolids(H)) { if (!['wall', 'ceiling', 'floor'].includes(s.kind)) continue; const P = grow(s.poly.filter((p, i, A) => { const q = A[(i + 1) % A.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.0045; }), s.kind === 'wall' ? wall : slab), top = s.z1 + (s.kind === 'ceiling' ? rise : 0) - dz, low = s.z0 + dz, V = (p, z) => pos.push(p[0], z, -p[1]); P.forEach((a, i) => { const b = P[(i + 1) % P.length]; V(a, low); V(b, low); V(b, top); V(a, low); V(b, top); V(a, top); }); for (const t of THREE.ShapeUtils.triangulateShape(P.map((q) => new THREE.Vector2(...q)), [])) { for (const k of t) V(P[k], top); for (const k of [t[0], t[2], t[1]]) V(P[k], low); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; };
     const g = shell([], 0.014, 0.05, 0.02, 0); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); m.castShadow = true; m.renderOrder = -9; m.userData = { level: 'sun', kind: 'sun' }; scene.add(m);
     // hair-thin cracks between wall pieces show this instead of the sky
     filler = new THREE.Mesh(shell([], -0.006, -0.006, 0, 0.006), new THREE.MeshBasicMaterial({ color: '#fff', shadowSide: THREE.DoubleSide })); filler.castShadow = true; filler.userData = { level: 'sun', kind: 'sun' }; scene.add(filler);
@@ -169,7 +169,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     scene, world, info, mirrors, doors, get evening() { return evening; }, sun,
     options,
     /** is this piece switched off? */
-    off(o) { const n = o.opt ?? o.userData?.opt; return !!n && !options[n - 1].on; },
+    off(o) { const d = o.userData ?? o, n = d.opt; return (!!n && !options[n - 1].on) || (!!d.not && options.some((q, i) => q.on && (d.not >> (i + 1)) & 1)); },
     setOption(id, on) { const it = options.find((o) => o.id === id); if (it.group && on) for (const o of options) if (o.group === it.group) o.on = false; it.on = on; try { localStorage.setItem('house-options', JSON.stringify(Object.fromEntries(options.map((o) => [o.id, o.on])))); } catch { /* not kept */ } },
     /** reflections are taken again after an idea came or went */
     refresh() { around.forget(); },

@@ -16,7 +16,7 @@ const picture = (art, x0, x1, z0, z1, y, frame = 'walnut') => [box(frame, x0, y,
 const cupboard = (mat, [x0, y0, z0, x1, y1, z1], front, n = 1, rows = 1, o = {}) => {
   const ax = front[0] === 'x' ? 0 : 1, s = front[1] === '+' ? 1 : -1, t = 0.02, g = 0.0018, a = [x0, y0], b = [x1, y1], out = [], c0 = [...a], c1 = [...b];
   if (s > 0) c1[ax] -= t; else c0[ax] += t;
-  out.push(box('gap', c0[0] + (ax ? 0.004 : 0), c0[1] + (ax ? 0 : 0.004), z0 + 0.004, c1[0] - (ax ? 0.004 : 0), c1[1] - (ax ? 0 : 0.004), (o.open ?? z1) - 0.004, { bevel: 0 }));
+  out.push(box('gap', c0[0] + 0.004, c0[1] + 0.004, z0 + 0.004, c1[0] - 0.004, c1[1] - 0.004, (o.open ?? z1) - 0.004, { bevel: 0 }));
   const k = 1 - ax, L = b[k] - a[k], side = 0.018, put = (p, q, zz0, zz1, d0, d1, opt) => { const A = [0, 0], B = [0, 0]; A[k] = p; B[k] = q; A[ax] = d0; B[ax] = d1; out.push(box(mat, A[0], A[1], zz0, B[0], B[1], zz1, opt)); };
   const fr = s > 0 ? [b[ax] - t + 0.001, b[ax]] : [a[ax], a[ax] + t - 0.001];
   put(a[k], a[k] + side, z0, z1, c0[ax], c1[ax]); put(b[k] - side, b[k], z0, z1, c0[ax], c1[ax]); if (!o.open) put(a[k], b[k], z1 - side, z1, c0[ax], c1[ax]); if (z0 > 0.2) put(a[k], b[k], z0, z0 + side, c0[ax], c1[ax]);
@@ -139,6 +139,32 @@ const batten = (x0, x1, y) => [box('white', x0, y - 0.03, 1.985, x1, y + 0.03, 2
 const spots = (id, floor, z, list) => ({ id, name: 'Ceiling spots', floor, solid: false, build: list.flatMap(([x, y]) => [cyl('black', x, y, z - 0.012, z, 0.05), cyl('bulb', x, y, z - 0.0145, z - 0.0125, 0.035)]) });
 const tvShape = [[0.0, 3.86], [0.0, 3.43], [3.38, 3.43], ...arc(3.38, 3.83, 0.4, -90, 0), [3.78, 3.9], [3.46, 3.894], [2.2731, 3.8782], [1.786, 3.858]];
 
+// ---- oven at counter height: two places besides the one under the hob
+const OVEN = [box('black', 1.053, 6.79, 0.157, 1.647, 7.35, 0.775, { bevel: 0 }), box('fireglass', 1.054, 6.772, 0.16, 1.646, 6.792, 0.655, { bevel: 0.003 }), box('fireglass', 1.054, 6.772, 0.66, 1.646, 6.792, 0.772, { bevel: 0.003 }), bar('steel', [1.1, 6.735, 0.615], [1.6, 6.735, 0.615], 0.016), bar('steel', [1.13, 6.735, 0.615], [1.13, 6.775, 0.615], 0.012), bar('steel', [1.57, 6.735, 0.615], [1.57, 6.775, 0.615], 0.012)];
+const HOB = [box('screen', 1.055, 6.83, 0.812, 1.645, 7.34, 0.818, { bevel: 0.002 }), ...[[1.2, 6.97, 0.085], [1.2, 7.2, 0.075], [1.49, 6.97, 0.075], [1.49, 7.2, 0.095]].flatMap(([x, y, q]) => disc(q, 28).map(([a, b], i, P) => { const [c, d] = P[(i + 1) % 28]; return bar('steel', [x + a, y + b, 0.8181], [x + c, y + d, 0.8181], 0.0022, 0.0012); }))];
+/** moves parts along x and z; turn: y of the front when the unit faces the other way */
+const shift = (parts, dx, dz = 0, turn) => parts.map((p) => { const Y = (y) => (turn === undefined ? y : turn + 6.78 - y), a = [p.a[0] + dx, Y(p.a[1]), p.a[2] + dz], b = [p.b[0] + dx, Y(p.b[1]), p.b[2] + dz]; if (p.t === 'box' && a[1] > b[1]) [a[1], b[1]] = [b[1], a[1]]; return { ...p, a, b }; });
+/** tall unit, 60 cm wide: two drawers, oven from 80 cm up, two cupboards above */
+const ovenTower = (x, y0, y1, front) => [...cupboard('walnut', [x, y0, 0, x + 0.6, y1, 0.795], front, 1, 2), ...shift(OVEN, x - 1.05, 0.643, front === 'y+' ? y1 : undefined), ...[x, x + 0.582].map((u) => box('walnut', u, y0 + (front === 'y+' ? 0 : 0.02), 0.795, u + 0.018, y1 - (front === 'y+' ? 0.02 : 0), 1.425, { grain: 'z', bevel: 0 })), ...cupboard('walnut', [x, y0, 1.425, x + 0.6, y1, 1.84], front, 1), ...cupboard('walnut', [x, y0, 1.84, x + 0.6, y1, 2.445], front, 1)];
+const byFridge = (id, name, build, o) => ({ id: `ovenfridge-${id}`, option: 'ovenfridge', name, floor: 'P', build, ...o }), byStove = (id, name, build, o) => ({ id: `ovenstove-${id}`, option: 'ovenstove', name, floor: 'P', build, ...o });
+// beside the fridge; the hob moves 30 cm to the left, which leaves 51 cm of worktop between hob and oven
+const ovenByFridge = [
+  byFridge('tower', 'Tall unit with the oven', ovenTower(1.86, 6.78, 7.395, 'y-')),
+  byFridge('units', 'Kitchen units', [...cupboard('walnut', [-0.04, 6.78, 0, 0.72, 7.395, TOP - 0.037], 'y-', 1), ...cupboard('walnut', [0.72, 6.78, 0, 1.38, 7.395, TOP - 0.037], 'y-', 1, 2), ...cupboard('walnut', [1.38, 6.78, 0, 1.86, 7.395, TOP - 0.037], 'y-', 1, 3)]),
+  byFridge('worktop', 'White quartz worktop', [box('quartz', -0.04, 6.76, TOP - 0.037, 1.86, 7.395, TOP, { bevel: 0.002 })]),
+  byFridge('hob', 'Induction hob', lift(shift(HOB, -0.3))),
+  byFridge('upper', 'Kitchen wall units with LED strip and extractor', [...cupboard('walnut', [-0.04, 6.95, 1.59, 1.86, 7.395, 2.445], 'y-', 3), box('strip', 0.05, 7.3, 1.584, 1.83, 7.315, 1.591, { bevel: 0 }), box('black', 0.76, 6.99, 1.58, 1.34, 7.26, 1.591, { bevel: 0.002 })]),
+  byFridge('jars', 'Jars', lift([cyl('pot', 1.55, 7.25, 0.812, 0.98, 0.06), cyl('vase', 1.7, 7.26, 0.812, 0.95, 0.05)]), { solid: false }),
+];
+// at the end of the shallow worktop, next to the bench of the tiled stove
+const ovenByStove = [
+  byStove('tower', 'Tall unit with the oven', [...ovenTower(1.135, 4.03, 4.63, 'y+'), box('walnut', 1.735, 4.3, 0, 1.786, 4.338, 2.445, { grain: 'z' })]),
+  byStove('drawers', 'Drawers under the hob', cupboard('walnut', [1.05, 6.78, 0, 1.65, 7.395, TOP - 0.037], 'y-', 1, 2)),
+  byStove('units', 'Shallow units by the stove', cupboard('walnut', [-0.02, 4.03, 0, 1.135, 4.415, TOP - 0.037], 'y+', 2)),
+  byStove('worktop', 'White quartz worktop', [box('quartz', -0.03, 4.03, TOP - 0.037, 1.135, 4.43, TOP, { bevel: 0.002 })]),
+  byStove('shelf', 'Walnut shelf', [box('walnut', -0.02, 4.03, 1.52, 1.135, 4.28, 1.59, { grain: 'x' }), box('strip', 0.05, 4.05, 1.514, 1.11, 4.065, 1.521, { bevel: 0 })]),
+];
+
 // ---- entrance hall. The wall runs from x 1.85 (front door) to 4.71 (WC door) at y 9.405. Next to the front door only 49 cm are free, further on a cabinet can be 60 cm deep.
 const SHOES = 0.22, HB = 9.405, HT = 2.43, hall = (id, option, name, build, o = {}) => ({ id: `hall-${id}`, option, name, floor: 'P', build, ...o });
 /** hanging cabinet with doors; stop: how deep shoes can slide under it */
@@ -154,7 +180,7 @@ const shoes = (mat, x, y, s = 1) => [-0.055, 0.055].flatMap((d) => [slab('linenw
 const scarf = (mat, x, z, w, l) => [[-0.27, 1, 0], [0.24, 0.74, 0.012]].map(([d, k, f]) => box(mat, x + (d - 0.27) * w, HB - 0.085 - f, z - l * k, x + (d + 0.27) * w, HB - 0.072 - f, z + 0.012, { grain: 'z', bevel: 0.005 }));
 const mirrorOn = (x, y, w, z = 1.25, h = 1.7) => ({ mirror: { at: [x, y - 0.0015, z], face: 'y-', w, h } });
 const doorMirror = (id, option, x, y, w) => hall(id, option, 'Full-length mirror', [], { solid: false, ...mirrorOn(x, y, w) });
-const corner = (mat, x, depth, r = 0.1) => [slab(mat, [[x, HB], [x, HB - depth], ...arc(x, HB - depth + r, r, -90, 0, 8), [x + r, HB]], SHOES, HT, { grain: 'z' })];
+const corner = (mat, x, depth, r = 0.1) => [box('black', x, HB - depth + 0.33, 0, x + r - 0.02, HB, SHOES, { bevel: 0 }), slab(mat, [[x, HB], [x, HB - depth], ...arc(x, HB - depth + r, r, -90, 0, 8), [x + r, HB]], SHOES, HT, { grain: 'z' })];
 const hallCalm = [
   hall('calm-niche', 'hallcalm', 'Bench with guest hooks', niche(1.87, 2.92, 0.44, 'lacquer', [2.1, 2.3, 2.5, 2.7], [2.0, 2.2])),
   hall('calm-wardrobe', 'hallcalm', 'Closed wardrobe, 60 cm deep', [...hung('lacquer', 2.92, 4.56, 0.6, 3), ...corner('lacquer', 4.56, 0.6)]),
@@ -179,13 +205,17 @@ const hallOpen = [
 
 
 // Ideas that can be switched on and off in the tour (button "Options"). Give every piece of an idea `option: '<id>'`.
-//   on: whether it shows at first   group: of the ideas in one group exactly one shows   shadow: [x0, y0, x1, y1, height], the surface it stands on, for its shadow
+//   on: whether it shows at first   group: of the ideas in one group exactly one shows
+//   On a piece, unless: 'id' hides it while that idea is on.   shadow: [x0, y0, x1, y1, height], the surface it stands on, for its shadow
 // Good for furniture, units and decor. Walls, doors and lamps change the light of the whole room and cannot be an option.
 export const options = [
   { id: 'nook', name: 'Breakfast nook', on: true, shadow: [1.1, 5.06, 2.6, 6.1, 0] },
   { id: 'cosy', name: 'Cushions and sheepskin', on: true },
   { id: 'racks', name: 'Drying racks in the basement', on: true, floor: 'K', shadow: [0.1, 6.45, 3.4, 7.25, 0.006] },
   { id: 'appliances', name: 'Small kitchen appliances', on: true, shadow: [0, 4.04, 1.735, 4.425, TOP] },
+  { id: 'ovenlow', group: 'Oven', name: 'Under the hob, as now', on: true },
+  { id: 'ovenfridge', group: 'Oven', name: 'Raised, beside the fridge', on: false },
+  { id: 'ovenstove', group: 'Oven', name: 'Raised, beside the tiled stove', on: false, shadow: [1.135, 4.43, 1.735, 4.63, 0] },
   { id: 'hallcalm', group: 'Entrance hall', name: 'A: closed wardrobe, bench for guests', on: true, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
   { id: 'hallslim', group: 'Entrance hall', name: 'B: shallow cabinets, widest passage', on: false, shadow: [1.87, 9.025, 4.66, 9.405, 0] },
   { id: 'hallopen', group: 'Entrance hall', name: 'C: long open bench with hooks', on: false, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
@@ -224,18 +254,24 @@ export const items = [
   { id: 'lamp-stove', name: 'Brass disc wall lamp', floor: 'P', solid: false, build: [plate('brassmatt', 2.03, 4.385, 1.76, disc(0.21), [[0, 0.975], [0.003, 1], [0.014, 1]]), bar('brass', [2.03, 4.34, 1.76], [2.03, 4.42, 1.76], 0.03), { ...ball('globe', 2.03, 4.485, 1.76, 0.08), power: 1.7 }] },
   { id: 'kitchen-west', name: 'Kitchen units by the window', floor: 'P', build: cupboard('walnut', [-0.03, 4.43, 0.0, 0.62, 6.76, TOP - 0.037], 'x+', 4, 1, { open: 0.6 + LIFT }) },
   // right of the sink: units, induction hob with the oven below, drawers, then the two-door fridge
-  { id: 'kitchen-north', name: 'Kitchen units', floor: 'P', build: [...cupboard('walnut', [-0.04, 6.78, 0, 1.05, 7.395, TOP - 0.037], 'y-', 2), ...cupboard('walnut', [1.05, 6.78, 0, 1.65, 7.395, 0.155 + LIFT], 'y-', 1), ...cupboard('walnut', [1.65, 6.78, 0, 2.46, 7.395, TOP - 0.037], 'y-', 1, 3)] },
-  { id: 'oven', name: 'Built-in oven', floor: 'P', build: lift([box('black', 1.053, 6.79, 0.157, 1.647, 7.35, 0.775, { bevel: 0 }), box('fireglass', 1.054, 6.772, 0.16, 1.646, 6.792, 0.655, { bevel: 0.003 }), box('fireglass', 1.054, 6.772, 0.66, 1.646, 6.792, 0.772, { bevel: 0.003 }), bar('steel', [1.1, 6.735, 0.615], [1.6, 6.735, 0.615], 0.016), bar('steel', [1.13, 6.735, 0.615], [1.13, 6.775, 0.615], 0.012), bar('steel', [1.57, 6.735, 0.615], [1.57, 6.775, 0.615], 0.012)]) },
-  { id: 'hob', name: 'Induction hob', floor: 'P', build: lift([box('screen', 1.055, 6.83, 0.812, 1.645, 7.34, 0.818, { bevel: 0.002 }), ...[[1.2, 6.97, 0.085], [1.2, 7.2, 0.075], [1.49, 6.97, 0.075], [1.49, 7.2, 0.095]].flatMap(([x, y, q]) => disc(q, 28).map(([a, b], i, P) => { const [c, d] = P[(i + 1) % 28]; return bar('steel', [x + a, y + b, 0.8181], [x + c, y + d, 0.8181], 0.0022, 0.0012); }))]) },
+  { id: 'kitchen-north', unless: 'ovenfridge', name: 'Kitchen units', floor: 'P', build: [...cupboard('walnut', [-0.04, 6.78, 0, 1.05, 7.395, TOP - 0.037], 'y-', 2), ...cupboard('walnut', [1.65, 6.78, 0, 2.46, 7.395, TOP - 0.037], 'y-', 1, 3)] },
+  // three places for the oven, one at a time. Raised, its lower edge is at 80 cm, so a tray slides out at the height of the worktop.
+  { id: 'oven', option: 'ovenlow', name: 'Built-in oven', floor: 'P', build: [...cupboard('walnut', [1.05, 6.78, 0, 1.65, 7.395, 0.155 + LIFT], 'y-', 1), ...lift(OVEN)] },
+  ...ovenByFridge, ...ovenByStove,
+  { id: 'hob', unless: 'ovenfridge', name: 'Induction hob', floor: 'P', build: lift(HOB) },
   { id: 'fridge', name: 'Two-door fridge', floor: 'P', build: [box('black', 2.512, 6.73, 0.02, 3.42, 7.38, 1.78, { bevel: 0.003 }), box('steel', 2.512, 6.67, 0.045, 2.9635, 6.728, 1.79, { bevel: 0.006, grain: 'z' }), box('steel', 2.9685, 6.67, 0.045, 3.42, 6.728, 1.79, { bevel: 0.006, grain: 'z' }), ...[2.925, 3.007].flatMap((x) => [bar('steel', [x, 6.625, 0.75], [x, 6.625, 1.5], 0.016), bar('steel', [x, 6.625, 0.8], [x, 6.672, 0.8], 0.012), bar('steel', [x, 6.625, 1.45], [x, 6.672, 1.45], 0.012)])] },
   // 40 cm deep worktop for the small appliances, along the wall of the tiled stove
-  { id: 'kitchen-south', name: 'Shallow units by the stove', floor: 'P', build: cupboard('walnut', [-0.02, 4.03, 0.0, 1.735, 4.415, TOP - 0.037], 'y+', 3) },
-  { id: 'worktop', name: 'White quartz worktop', floor: 'P', build: [box('quartz', -0.03, 4.03, TOP - 0.037, 1.738, 4.43, TOP, { bevel: 0.002 }), box('quartz', 1.7, 4.0301, TOP - 0.036, 1.786, 4.338, TOP - 0.0002, { bevel: 0 }), box('walnut', 1.735, 4.3, 0, 1.786, 4.338, TOP - 0.037, { grain: 'z' }), box('quartz', -0.03, 4.43, TOP - 0.037, 0.64, 5.36, TOP, { bevel: 0 }), box('quartz', -0.03, 5.82, TOP - 0.037, 0.64, 6.76, TOP, { bevel: 0 }), box('quartz', -0.03, 5.36, TOP - 0.037, 0.12, 5.82, TOP, { bevel: 0 }), box('quartz', 0.52, 5.36, TOP - 0.037, 0.64, 5.82, TOP, { bevel: 0 }), box('quartz', -0.04, 6.76, TOP - 0.037, 2.46, 7.395, TOP, { bevel: 0.002 }), box('quartz', -0.03, 4.86, TOP, -0.012, 6.57, 0.985, { bevel: 0 })] },
+  { id: 'kitchen-south', unless: 'ovenstove', name: 'Shallow units by the stove', floor: 'P', build: cupboard('walnut', [-0.02, 4.03, 0.0, 1.735, 4.415, TOP - 0.037], 'y+', 3) },
+  { id: 'worktop', name: 'White quartz worktop', floor: 'P', build: [box('quartz', -0.03, 4.43, TOP - 0.037, 0.64, 5.36, TOP, { bevel: 0 }), box('quartz', -0.03, 5.82, TOP - 0.037, 0.64, 6.76, TOP, { bevel: 0 }), box('quartz', -0.03, 5.36, TOP - 0.037, 0.12, 5.82, TOP, { bevel: 0 }), box('quartz', 0.52, 5.36, TOP - 0.037, 0.64, 5.82, TOP, { bevel: 0 }), box('quartz', -0.03, 4.86, TOP, -0.012, 6.57, 0.985, { bevel: 0 })] },
+  { id: 'worktop-south', unless: 'ovenstove', name: 'White quartz worktop', floor: 'P', build: [box('quartz', -0.03, 4.03, TOP - 0.037, 1.738, 4.43, TOP, { bevel: 0.002 }), box('quartz', 1.7, 4.0301, TOP - 0.036, 1.786, 4.338, TOP - 0.0002, { bevel: 0 }), box('walnut', 1.735, 4.3, 0, 1.786, 4.338, TOP - 0.037, { grain: 'z' })] },
+  { id: 'worktop-north', unless: 'ovenfridge', name: 'White quartz worktop', floor: 'P', build: [box('quartz', -0.04, 6.76, TOP - 0.037, 2.46, 7.395, TOP, { bevel: 0.002 })] },
   { id: 'sink', name: 'Black sink and tap', floor: 'P', model: 'sinktap', at: [0.092, 5.59, TOP], solid: false, build: lift([box('black', 0.12, 5.36, 0.62, 0.52, 5.82, 0.63, { bevel: 0 }), box('black', 0.11, 5.35, 0.62, 0.125, 5.83, 0.813, { bevel: 0 }), box('black', 0.515, 5.35, 0.62, 0.53, 5.83, 0.813, { bevel: 0 }), box('black', 0.12, 5.35, 0.62, 0.52, 5.365, 0.813, { bevel: 0 }), box('black', 0.12, 5.815, 0.62, 0.52, 5.83, 0.813, { bevel: 0 })]) },
   { id: 'kitchen-tall', name: 'Fridge housing', floor: 'P', build: [box('walnut', 2.462, 6.76, 0, 2.48, 7.395, 2.445, { grain: 'z' }), box('walnut', 3.452, 6.76, 0, 3.497, 7.395, 2.445, { grain: 'z' }), ...cupboard('walnut', [2.48, 6.78, 1.84, 3.452, 7.395, 2.445], 'y-', 2)] },
-  { id: 'kitchen-upper', name: 'Kitchen wall units with LED strip and extractor', floor: 'P', build: [...cupboard('walnut', [-0.04, 6.95, 1.59, 2.46, 7.395, 2.445], 'y-', 4), box('strip', 0.05, 7.3, 1.584, 2.42, 7.315, 1.591, { bevel: 0 }), box('black', 1.06, 6.99, 1.58, 1.64, 7.26, 1.591, { bevel: 0.002 })] },
-  { id: 'kitchen-shelf', name: 'Walnut shelf', floor: 'P', build: [box('walnut', -0.02, 4.03, 1.52, 1.76, 4.28, 1.59, { grain: 'x' }), box('strip', 0.05, 4.05, 1.514, 1.7, 4.065, 1.521, { bevel: 0 })] },
-  { id: 'crockery', name: 'Bowls and jars', floor: 'P', solid: false, build: [cyl('ceramic', 0.32, 4.15, 1.59, 1.65, 0.045, 0.08), cyl('ceramic', 0.55, 4.15, 1.59, 1.72, 0.05), cyl('vase', 0.7, 4.16, 1.59, 1.81, 0.045, 0.03), cyl('pot', 1.02, 4.15, 1.59, 1.70, 0.06), cyl('ceramic', 1.35, 4.15, 1.59, 1.61, 0.1), cyl('ceramic', 1.35, 4.15, 1.61, 1.63, 0.1), ...lift([box('walnut', 1.9, 7.335, 0.812, 2.26, 7.365, 1.06, { grain: 'z' }), cyl('pot', 1.79, 7.25, 0.812, 0.98, 0.06), cyl('vase', 0.78, 7.24, 0.812, 0.95, 0.05)])] },
+  { id: 'kitchen-upper', unless: 'ovenfridge', name: 'Kitchen wall units with LED strip and extractor', floor: 'P', build: [...cupboard('walnut', [-0.04, 6.95, 1.59, 2.46, 7.395, 2.445], 'y-', 4), box('strip', 0.05, 7.3, 1.584, 2.42, 7.315, 1.591, { bevel: 0 }), box('black', 1.06, 6.99, 1.58, 1.64, 7.26, 1.591, { bevel: 0.002 })] },
+  { id: 'kitchen-shelf', unless: 'ovenstove', name: 'Walnut shelf', floor: 'P', build: [box('walnut', -0.02, 4.03, 1.52, 1.76, 4.28, 1.59, { grain: 'x' }), box('strip', 0.05, 4.05, 1.514, 1.7, 4.065, 1.521, { bevel: 0 })] },
+  { id: 'crockery', name: 'Bowls and jars', floor: 'P', solid: false, build: [cyl('ceramic', 0.32, 4.15, 1.59, 1.65, 0.045, 0.08), cyl('ceramic', 0.55, 4.15, 1.59, 1.72, 0.05), cyl('vase', 0.7, 4.16, 1.59, 1.81, 0.045, 0.03), cyl('pot', 1.02, 4.15, 1.59, 1.70, 0.06)] },
+  { id: 'plates', unless: 'ovenstove', name: 'Plates', floor: 'P', solid: false, build: [cyl('ceramic', 1.35, 4.15, 1.59, 1.61, 0.1), cyl('ceramic', 1.35, 4.15, 1.61, 1.63, 0.1)] },
+  { id: 'hob-jars', unless: 'ovenfridge', name: 'Jars and cutting board', floor: 'P', solid: false, build: lift([box('walnut', 1.9, 7.335, 0.812, 2.26, 7.365, 1.06, { grain: 'z' }), cyl('pot', 1.79, 7.25, 0.812, 0.98, 0.06), cyl('vase', 0.78, 7.24, 0.812, 0.95, 0.05)]) },
   { id: 'tiled-stove', name: 'Tiled stove', floor: 'P', build: tiledStove() },
   { id: 'stove-fleece', option: 'cosy', name: 'Sheepskin on the stove bench', floor: 'P', solid: false, build: [{ t: 'fleece', mat: 'fleece', at: [2.0, 4.8, 0.446], size: [0.5, 0.86], edge: 5.052 }] },
   { id: 'stove-cushions', option: 'cosy', name: 'Cushions on the stove bench', floor: 'P', solid: false, build: [pillow('rust', 1.97, 4.52, 0.462, 0.44, 0.42, 0.15, 13, 3), pillow('olive', 2.125, 4.78, 0.47, 0.35, 0.33, 0.13, 14, 76)] },
@@ -245,9 +281,11 @@ export const items = [
   // small appliances on the shallow worktop
   { id: 'mixer', option: 'appliances', name: 'Stand mixer', floor: 'P', solid: false, build: lift([slab('white', rounded(0.72, 4.115, 1.05, 4.305, 0.06), 0.812, 0.845), slab('white', rounded(0.72, 4.15, 0.83, 4.27, 0.045), 0.84, 1.07), slab('white', rounded(0.71, 4.145, 1.06, 4.275, 0.06), 1.06, 1.165), cyl('steel', 0.97, 4.21, 0.846, 0.99, 0.062, 0.1), cyl('steel', 0.97, 4.21, 0.985, 1.062, 0.02), cyl('steel', 0.78, 4.277, 1.1, 1.13, 0.012)]) },
   { id: 'airfryer', option: 'appliances', name: 'Air fryer', floor: 'P', solid: false, build: lift([slab('black', rounded(0.2, 4.07, 0.47, 4.35, 0.07), 0.818, 1.1), slab('black', rounded(0.215, 4.085, 0.455, 4.335, 0.06), 1.1, 1.125), box('fireglass', 0.27, 4.345, 1.02, 0.4, 4.353, 1.085), box('steel', 0.235, 4.349, 0.995, 0.435, 4.352, 0.999, { bevel: 0 }), bar('black', [0.335, 4.35, 0.94], [0.335, 4.42, 0.94], 0.045, 0.032)]) },
-  { id: 'toaster', option: 'appliances', name: 'Toaster', floor: 'P', solid: false, build: lift([slab('steel', rounded(1.14, 4.13, 1.41, 4.29, 0.04), 0.822, 0.995), box('black', 1.15, 4.14, 0.812, 1.4, 4.28, 0.824), ...[4.18, 4.235].map((y) => box('gap', 1.175, y - 0.011, 0.994, 1.375, y + 0.011, 0.9965, { bevel: 0 })), box('black', 1.408, 4.195, 0.93, 1.43, 4.225, 0.948)]) },
-  { id: 'grill', option: 'appliances', name: 'Electric contact grill', floor: 'P', solid: false, build: lift([box('black', 1.47, 4.1, 0.82, 1.71, 4.37, 0.875, { bevel: 0.004 }), box('steel', 1.47, 4.1, 0.885, 1.71, 4.37, 0.94, { bevel: 0.005 }), bar('black', [1.5, 4.37, 0.915], [1.5, 4.415, 0.93], 0.02), bar('black', [1.68, 4.37, 0.915], [1.68, 4.415, 0.93], 0.02), bar('black', [1.49, 4.415, 0.93], [1.69, 4.415, 0.93], 0.024)]) },
+  { id: 'toaster', option: 'appliances', unless: 'ovenstove', name: 'Toaster', floor: 'P', solid: false, build: lift([slab('steel', rounded(1.14, 4.13, 1.41, 4.29, 0.04), 0.822, 0.995), box('black', 1.15, 4.14, 0.812, 1.4, 4.28, 0.824), ...[4.18, 4.235].map((y) => box('gap', 1.175, y - 0.011, 0.994, 1.375, y + 0.011, 0.9965, { bevel: 0 })), box('black', 1.408, 4.195, 0.93, 1.43, 4.225, 0.948)]) },
+  { id: 'grill', option: 'appliances', unless: 'ovenstove', name: 'Electric contact grill', floor: 'P', solid: false, build: lift([box('black', 1.47, 4.1, 0.82, 1.71, 4.37, 0.875, { bevel: 0.004 }), box('steel', 1.47, 4.1, 0.885, 1.71, 4.37, 0.94, { bevel: 0.005 }), bar('black', [1.5, 4.37, 0.915], [1.5, 4.415, 0.93], 0.02), bar('black', [1.68, 4.37, 0.915], [1.68, 4.415, 0.93], 0.02), bar('black', [1.49, 4.415, 0.93], [1.69, 4.415, 0.93], 0.024)]) },
   // ---- hall
+  { id: 'cellar-wall', name: 'Plastered wall of the basement stairs', floor: 'P', solid: false, build: [slab('paint', [[7.385, 5.44], [7.42, 5.44], [7.4, 7.4], [7.357, 7.4]], -0.128, 1.305)] },
+  { id: 'upbath-threshold', name: 'Walnut threshold', floor: 'N', solid: false, build: [box('walnut', 6.2, 3.862, 0, 6.9, 4.122, 0.008, { grain: 'x', bevel: 0.002 })] },
   // three designs for the wall of the entrance, one at a time. Cabinets hang SHOES above the floor, so shoes slide under them.
   ...hallCalm, ...hallSlim, ...hallOpen,
   // warm LED strip on the wall, following the stairs 10 cm above the front edges of the steps: lower flight, then upper flight
@@ -299,7 +337,7 @@ export const items = [
   sconce('lamp-kid-1', 'N', 2.6, 7.394, 'y-', 1.55), sconce('lamp-kid-2', 'N', 0.6, 7.403, 'y-', 1.55),
   sconce('lamp-room-1', 'N', 3.382, 1.0, 'x-'), sconce('lamp-room-2', 'N', 3.37, 2.3, 'x-'), sconce('lamp-room-3', 'N', 1.7, -0.022, 'y+'),
   { id: 'kid-bed', name: "Child's bed", floor: 'N', model: 'kidbed', at: [2.47, 6.885, 0], grain: 'x' },
-  { id: 'kid-pillow', name: 'Pillow', floor: 'N', solid: false, build: [pillow('linenwhite', 3.2, 6.82, 0.545, 0.42, 0.6, 0.14, 86, 0)] },
+  { id: 'kid-pillow', name: 'Pillow', floor: 'N', solid: false, build: [pillow('linenwhite', 3.2, 7.2, 0.545, 0.42, 0.6, 0.14, 86, 0)] },
   { id: 'kid-rug', name: 'Blue rug', floor: 'N', solid: false, build: [box('rugblue', 1.45, 5.35, 0, 3.45, 6.3, 0.016, { bevel: 0.004 })] },
   { id: 'kid-desk', name: 'White desk', floor: 'N', build: [box('white', -0.05, 6.78, 0.72, 1.24, 7.385, 0.75), box('white', 1.21, 6.8, 0, 1.24, 7.385, 0.72), box('white', -0.05, 6.8, 0, -0.02, 7.385, 0.72)] },
   { id: 'kid-chair', name: 'Coral chair', floor: 'N', model: 'kidchair', at: [0.62, 6.62, 0], turn: 12 },

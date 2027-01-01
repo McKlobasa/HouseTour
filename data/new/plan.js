@@ -7,7 +7,7 @@ export const plan = {
   // Tall windows go down to the floor.
   changeOpenings: {
     O3: { z0: 0, sillPoly: undefined, floor: 'P7' }, V1: { floor: 'P1' }, V2: { floor: 'P1' }, V3: { floor: 'P3', kind: 'frame' }, V11: { floor: 'N4', leaf: undefined }, V13: { floor: 'N3', leaf: undefined }, V14: { floor: 'N5', leaf: undefined },
-    O7: { kind: 'window', sill: 'brick' }, V15: {},
+    O7: { kind: 'window', sill: 'brick' }, V15: { floor: 'K1' },
   },
   // Single wall corners: [floor, measured, new]. An empty new corner drops it.
   moveCorners: [

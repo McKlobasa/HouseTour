@@ -12,9 +12,9 @@ V*tp=R.arr<V>(nT*3);float*tuv=R.arr<float>(nT*6);int*ti=R.arr<int>(nT*3),*tm=R.a
 Smp*S=R.arr<Smp>(nS);Portal*P=R.arr<Portal>(nP);Light*Ls=R.arr<Light>(nL);
 BVH B;{std::vector<V>q(tp,tp+nT*3);B.build(q);}say("scene ready");
 int nE=W*H+nV;std::vector<char>valid(nE,0);std::vector<int>back(nS,0);
-/* pieces of an option are only seen by their own option, so the house looks right without them */auto solidFor=[&](int g){return [fl,g](int t,float){return !(fl[t]&1)&&(!(fl[t]>>8)||(fl[t]>>8)==g);};};
+/* pieces of an option are only seen by their own option, so the house looks right without them */auto solidFor=[&](int g){return [fl,g](int t,float){int own=(fl[t]>>8)&127;return !(fl[t]&1)&&(!own||own==g)&&!(g&&((fl[t]>>(15+g))&1));};};
 FILE*o=fopen(v[2],"wb");
-const float PI=3.14159265f;
+const float PI=3.14159265f,DIM=.06f;
 for(int st=0;st<nSet;st++){bool sun=R.i();V sd=norm(*R.arr<V>(1)),sc=*R.arr<V>(1),top=*R.arr<V>(1),hor=*R.arr<V>(1);float lamp=R.f();V lc=*R.arr<V>(1);
  auto sky=[&](V d){float k=std::pow(std::max(0.f,d.z),.5f);if(d.z<0)return hor*.35f;return hor*(1-k)+top*k;};
  std::vector<V>dir(nE),E(nE),sunE(nE),nxt(nE);
@@ -31,8 +31,8 @@ for(int st=0;st<nSet;st++){bool sun=R.i();V sd=norm(*R.arr<V>(1)),sc=*R.arr<V>(1
   dir[s.slot]=e;if(sun){float co=dot(sd,s.n);if(co>0){int ok=0;for(int a=0;a<4;a++){V d=norm(sd+V(rnd(r)-.5f,rnd(r)-.5f,rnd(r)-.5f)*.012f);Hit h;ok+=!B.hit(p,d,h,solid,true);}sunE[s.slot]=sc*(co*ok/4);}}
  }});say("lamps and sun");
  for(int i=0;i<nE;i++)E[i]=dir[i]+sunE[i];
- for(int pass=0;pass<4;pass++){bool last=pass==3;int N=last?rays:28,M=last?24:6;
-  par(nS/256+1,[&](int k){for(int i=k*256;i<std::min(nS,k*256+256);i++){Smp&s=S[i];auto solid=solidFor(s.g);bool part=s.chart>=0&&((s.x|s.y)&1);/* light from other surfaces changes slowly: every fourth spot, filled in below */if(part&&(!last||st))continue;uint32_t r=i*7919u+pass*104729u+st*7u+1;rnd(r);rnd(r);V p=s.p+s.n*.0025f,n=s.n;V t=std::fabs(n.x)>.7f?V(0,1,0):V(1,0,0),bx=norm(cross(n,t)),by=cross(n,bx);V sum;int bk=0;float j0=rnd(r),j1=rnd(r);if(part){for(int a=0;a<24;a++){float u=(a+.5f)/24,w=std::fmod(a*.61803399f+j1,1.f),rr=std::sqrt(u),ph=2*PI*w;Hit h;if(B.hit(p,bx*(rr*std::cos(ph))+by*(rr*std::sin(ph))+n*std::sqrt(1-u),h,solid)&&tm[h.id]!=1&&dot(cross(tp[3*h.id+1]-tp[3*h.id],tp[3*h.id+2]-tp[3*h.id]),bx*(rr*std::cos(ph))+by*(rr*std::sin(ph))+n*std::sqrt(1-u))>0)bk++;}valid[s.slot]=bk<24*.22f;continue;}
+ for(int pass=0;pass<4;pass++){bool last=pass==3;int N0=last?rays:28,M=last?24:6;
+  par(nS/256+1,[&](int k){for(int i=k*256;i<std::min(nS,k*256+256);i++){Smp&s=S[i];auto solid=solidFor(s.g);bool part=s.chart>=0&&((s.x|s.y)&1);/* light from other surfaces changes slowly: every fourth spot, filled in below */if(part&&(!last||st))continue;uint32_t r=i*7919u+pass*104729u+st*7u+1;rnd(r);rnd(r);V p=s.p+s.n*.0025f,n=s.n;V t=std::fabs(n.x)>.7f?V(0,1,0):V(1,0,0),bx=norm(cross(n,t)),by=cross(n,bx);/* dark places need more samples to look even */float glow=E[s.slot].x+E[s.slot].y+E[s.slot].z;int N=last&&glow<DIM?N0*4:N0;V sum;int bk=0;float j0=rnd(r),j1=rnd(r);if(part){for(int a=0;a<24;a++){float u=(a+.5f)/24,w=std::fmod(a*.61803399f+j1,1.f),rr=std::sqrt(u),ph=2*PI*w;Hit h;if(B.hit(p,bx*(rr*std::cos(ph))+by*(rr*std::sin(ph))+n*std::sqrt(1-u),h,solid)&&tm[h.id]!=1&&dot(cross(tp[3*h.id+1]-tp[3*h.id],tp[3*h.id+2]-tp[3*h.id]),bx*(rr*std::cos(ph))+by*(rr*std::sin(ph))+n*std::sqrt(1-u))>0)bk++;}valid[s.slot]=bk<24*.22f;continue;}
    int q=(int)std::sqrt((float)N);for(int a=0;a<N;a++){float u=std::fmod((a+.5f)/N+j0,1.f),w=std::fmod(a*.61803399f+j1,1.f);float rr=std::sqrt(u),ph=2*PI*w;V d=bx*(rr*std::cos(ph))+by*(rr*std::sin(ph))+n*std::sqrt(std::max(1e-4f,1-u));
     Hit h;bool hh=B.hit(p,d,h,solid);bool thru=false;for(int g=0;g<nP&&!thru;g++){float dn=dot(d,P[g].n);if(dn<=1e-5f)continue;float tt=dot(P[g].p-p,P[g].n)/dn;if(tt<=0||tt>h.t)continue;V x=p+d*tt-P[g].p;float a1=dot(x,P[g].u)/dot(P[g].u,P[g].u),a2=dot(x,P[g].v)/dot(P[g].v,P[g].v);thru=a1>=0&&a1<=1&&a2>=0&&a2<=1;}
     if(hh){V ng=cross(tp[3*h.id+1]-tp[3*h.id],tp[3*h.id+2]-tp[3*h.id]);if(tm[h.id]!=1&&dot(ng,d)>0){bk++;continue;}if(thru)continue;sum=sum+al[h.id]*at(h.id,h.u,h.v);}else if(!thru)sum=sum+sky(d)*PI;}

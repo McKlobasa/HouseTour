@@ -24,7 +24,7 @@ export function makeSurroundings({ renderer, scene, world, H, U, blocks, mirrors
       Object.assign(s.uniforms, U); const map = mode[0] === 'map', corner = mode[0] === 'corner';
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${map ? 'attribute vec2 lm; varying vec2 vLm;' : corner ? 'attribute vec3 day; attribute vec3 eve; varying vec3 vDay; varying vec3 vEve;' : ''}`).replace('#include <uv_vertex>', `#include <uv_vertex>\n${map ? 'vLm = vec2(lm.x, 1. - lm.y);' : corner ? 'vDay = day * day; vEve = eve * eve;' : ''}`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uEve, uOut; uniform vec2 uRange;\n${map ? 'uniform sampler2D uDayMap, uEveMap; varying vec2 vLm;' : corner ? 'varying vec3 vDay; varying vec3 vEve;' : ''}
-        vec3 storedLight() { ${map ? 'vec3 a = texture2D(uDayMap, vLm).rgb, b = texture2D(uEveMap, vLm).rgb; return mix(a * a * uRange.x, b * b * uRange.y, uEve);' : corner ? 'return mix(vDay * uRange.x, vEve * uRange.y, uEve);' : 'return mix(vec3(5.4), vec3(.12), uEve);'} }`)
+        vec3 storedLight() { ${map ? 'vec3 a = texture2D(uDayMap, vLm).rgb, b = texture2D(uEveMap, vLm).rgb; a *= a; b *= b; return mix(a * a * uRange.x, b * b * uRange.y, uEve);' : corner ? 'return mix(vDay * uRange.x, vEve * uRange.y, uEve);' : 'return mix(vec3(5.4), vec3(.12), uEve);'} }`)
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += storedLight();').replace('#include <opaque_fragment>', `${mode[1] === 'true' ? 'outgoingLight *= uOut;' : ''}\n#include <opaque_fragment>`);
     };
     p.customProgramCacheKey = () => `plain|${mode[0]}|${mode[1]}`; plain.set(m, p); return p;

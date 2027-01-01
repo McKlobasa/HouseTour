@@ -34,7 +34,7 @@ const P = [], UV = [], VI = [], MD = [], AL = [], FL = [], tri = (p, uv, vi, md,
 const lampLike = new Set(['globe', 'bulb', 'strip']);
 for (const c of G.chunks) {
   if (c.door >= 0) continue; // doors stand open for the light
-  const md = { map: 0, corner: 1, flat: 2 }[c.mode], fl = (lampLike.has(c.mat) ? 1 : 0) | (c.opt << 8);
+  const md = { map: 0, corner: 1, flat: 2 }[c.mode], fl = (lampLike.has(c.mat) ? 1 : 0) | (c.opt << 8) | (c.not << 15);
   for (let i = 0; i < c.item.length; i += 3) tri(c.pos.slice(i * 3, i * 3 + 9), md === 0 ? [0, 1, 2].flatMap((k) => place(c, i + k)) : [0, 0, 0, 0, 0, 0], md === 1 ? [0, 1, 2].map((k) => c.first + c.idx[i + k]) : [0, 0, 0], md, avg[c.mat], fl);
 }
 const gr = [0.12, 0.14, 0.085]; for (const [a, b, c2, d] of [[-60, -60, 70, -0.33], [-60, 13.1, 70, 70], [-60, -0.33, -0.36, 13.1], [7.8, -0.33, 70, 13.1]]) { const z = -0.24, q = [[a, b, z], [c2, b, z], [c2, d, z], [a, d, z]]; for (const t of [[0, 1, 2], [0, 2, 3]]) tri(t.flatMap((k) => q[k]), [0, 0, 0, 0, 0, 0], [0, 0, 0], 2, gr, 4); }
@@ -57,7 +57,7 @@ if (!fs.existsSync(`${tmp}/out.bin`) || !fs.existsSync(`${tmp}/stamp`) || fs.rea
   execFileSync('clang++', ['-O3', '-march=native', '-ffast-math', '-fno-finite-math-only', '-std=c++17', 'tools/new/bake.cpp', '-o', `${tmp}/bake`]);
   execFileSync(`${tmp}/bake`, [`${tmp}/in.bin`, `${tmp}/out.bin`, rays], { stdio: 'inherit' }); fs.writeFileSync(`${tmp}/stamp`, stamp);
 } else console.log('light unchanged, using the last calculation');
-// ---- store the light: square-root steps keep dark corners smooth
+// ---- store the light: fourth-root steps keep dark corners smooth (src/newstate.js turns them back)
 const O = fs.readFileSync(`${tmp}/out.bin`), nE = W * Hh + nV, E = sets.map((_, s) => new Float32Array(O.buffer, O.byteOffset + s * nE * 12, nE * 3)), ok = new Uint8Array(O.buffer, O.byteOffset + sets.length * nE * 12, nE);
 const range = []; const rnd = (() => { let s = 1; return () => ((s = Math.imul(s, 48271) % 2147483647) & 0xffffff) / 0xffffff; })();
 fs.mkdirSync('data/new/built', { recursive: true });
@@ -77,8 +77,17 @@ const VC = [];
 // how bright each room is on average, for the viewer's exposure
 const rooms = {}; for (const r of G.H.rooms) { const q = [[], []]; for (let i = 0; i < smp.length; i += 5) { const [p, n, k] = smp[i]; if (k >= W * Hh || !ok[k] || p[2] < r.floor + 0.02 || p[2] > r.ceil - 0.02) continue; const X = p[0] + n[0] * 0.03, Y = p[1] + n[1] * 0.03; if (inside(r.poly, X, Y)) for (const s of [0, 1]) q[s].push((E[s][k * 3] + E[s][k * 3 + 1] + E[s][k * 3 + 2]) / 3); } rooms[r.id] = q.map((a) => { a.sort((x, y) => x - y); return +(a.slice(a.length * 0.1 | 0, a.length * 0.95 | 0).reduce((x, y) => x + y, 0) / Math.max(1, a.length * 0.85)).toFixed(4); }); }
 console.log(rooms);
+const mineAt = new Set(smp.map((s) => s[2])), JOIN = 0.45, joints = new Map(), joined = []; { const cell = 0.05, grid = new Map(), rim = [], all = new Map(), key = (p, d = [0, 0, 0]) => p.map((v, i) => Math.floor(v / cell) + d[i]).join();
+  const mine = new Set(smp.filter((s) => s[3] >= 0 && G.charts[s[3]].house).map((s) => s[2]));
+  for (const s of smp) { const [p, n, k, c] = s; if (c < 0 || !G.charts[c].house || G.charts[c].thin) continue; (all.get(c) ?? all.set(c, []).get(c)).push([k, p]); if ([1, -1, W, -W].every((d) => mine.has(k + d) && owner[k + d] === c) || !ok[k]) continue; rim.push(s); (grid.get(key(p)) ?? grid.set(key(p), []).get(key(p))).push(s); }
+  for (const [p, n, k, c] of rim) { let best = [], bd = 0.045; for (let a = 0; a < 27; a++) for (const [q, m, j, h] of grid.get(key(p, [(a % 3) - 1, (((a / 3) | 0) % 3) - 1, ((a / 9) | 0) - 1])) ?? []) { if (h === c || n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0.998) continue; const v = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], d = Math.hypot(...v); if (Math.abs(v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) > 0.004 || d > bd + 0.002) continue; if (d < bd - 0.002) { bd = d; best = []; } best.push(j); } if (best.length) joints.set(k, best); }
+  for (const list of all.values()) { const edge = list.filter(([k]) => joints.has(k)); if (edge.length) joined.push([list, edge]); } console.log('joints', joints.size); }
 for (let s = 0; s < sets.length; s++) {
   const e = E[s]; for (const [j, from] of order2) for (const k of [0, 1, 2]) { let v = 0; for (const i of from) v += e[i * 3 + k]; e[j * 3 + k] = v / from.length; }
+  // one wall is made of several pieces: carry the light evenly across their joints, so no steps show beside doors and windows
+  for (let round = 0; round < 2; round++) { const shift = new Map(); for (const [i, near] of joints) { const a = [0, 1, 2].map((k) => { let v = 0; for (const j of near) v += e[j * 3 + k] / near.length; const own = e[i * 3 + k] + 1e-5; return Math.log(Math.min(1.6, Math.max(0.6, (own + v + 1e-5) / 2 / own))); }); shift.set(i, a); }
+    for (const [list, edge] of joined) for (const [k, p] of list) { const a = [0, 0, 0]; let w = 0, far = 1e9; for (const [j, q] of edge) { const d = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); if (d > JOIN) continue; far = Math.min(far, d); const g = 1 / (d * d + 2e-4), v = shift.get(j); w += g; for (const c of [0, 1, 2]) a[c] += v[c] * g; } if (!w) continue; const f = (1 - far / JOIN) ** 2; for (const c of [0, 1, 2]) e[k * 3 + c] *= Math.exp((a[c] / w) * f); } }
+  for (const [j, from] of order2) if (!mineAt.has(j)) for (const k of [0, 1, 2]) { let v = 0; for (const i of from) v += e[i * 3 + k]; e[j * 3 + k] = v / from.length; }
   // a soft 3 x 3 pass takes out the dotted pattern along shadow edges
   { const old = e.slice(0, W * Hh * 3); for (let i = W + 1; i < W * Hh - W - 1; i++) { if (!has[i] || owner[i] < 0) continue; const a = [0, 0, 0]; let w = 0; for (const [d, g] of [[0, 4], [-1, 2], [1, 2], [-W, 2], [W, 2], [-W - 1, 1], [-W + 1, 1], [W - 1, 1], [W + 1, 1]]) { const j = i + d; if (!has[j] || owner[j] !== owner[i]) continue; w += g; for (const k of [0, 1, 2]) a[k] += old[j * 3 + k] * g; } for (const k of [0, 1, 2]) e[i * 3 + k] = a[k] / w; } }
   for (const q of G.shades) {
@@ -89,7 +98,7 @@ for (let s = 0; s < sets.length; s++) {
   }
   const vals = []; for (let i = 0; i < W * Hh; i += 7) if (has[i]) vals.push(Math.max(e[i * 3], e[i * 3 + 1], e[i * 3 + 2])); vals.sort((a, b) => a - b);
   const R = Math.max(1, vals[Math.floor(vals.length * 0.9985)]); range.push(R); console.log(sets[s], 'middle', vals[vals.length >> 1].toFixed(3), 'brightest', R.toFixed(2));
-  const px = Buffer.alloc(W * Hh * 3); for (let i = 0; i < W * Hh; i++) { const d = rnd() - 0.5; for (const k of [0, 1, 2]) px[((Hh - 1 - Math.floor(i / W)) * W + (i % W)) * 3 + k] = Math.min(255, Math.max(0, Math.round(Math.sqrt(Math.max(0, e[i * 3 + k]) / R) * 255 + d * 0.4))); }
+  const px = Buffer.alloc(W * Hh * 3); for (let i = 0; i < W * Hh; i++) { const d = rnd() - 0.5; for (const k of [0, 1, 2]) px[((Hh - 1 - Math.floor(i / W)) * W + (i % W)) * 3 + k] = Math.min(255, Math.max(0, Math.round((Math.max(0, e[i * 3 + k]) / R) ** 0.25 * 255 + d))); }
   await sharp(px, { raw: { width: W, height: Hh, channels: 3 } }).webp({ nearLossless: true, quality: 80, effort: 4 }).toFile(`data/new/built/light-${sets[s]}.webp`);
   const vc = new Uint8Array(nV * 4), o0 = W * Hh; for (let i = 0; i < nV; i++) { let src = [i]; if (!ok[o0 + i]) { const g = nb[i].filter((j) => ok[o0 + j]); if (g.length) src = g; } for (const k of [0, 1, 2]) { let v = 0; for (const j of src) v += e[(o0 + j) * 3 + k]; vc[i * 4 + k] = Math.min(255, Math.round(Math.sqrt(Math.max(0, v / src.length) / R) * 255)); } } VC.push(vc);
 }
@@ -100,7 +109,7 @@ const steps = (a, st) => { const n = a.length, size = a.BYTES_PER_ELEMENT, d = a
 const meta = G.chunks.filter((c) => c.item.length).map((c) => {
   const n = c.keep.length, pos = new Int16Array(n * 3), nrm = new Int8Array(n * 4), uv = new Float32Array(n * 2), name = new Uint8Array(n);
   c.keep.forEach((i, j) => { for (const k of [0, 1, 2]) { pos[j * 3 + k] = Math.round(c.pos[i * 3 + k] * 2000); nrm[j * 4 + k] = Math.round(c.nrm[i * 3 + k] * 127); } uv[j * 2] = c.uv[i * 2]; uv[j * 2 + 1] = c.uv[i * 2 + 1]; name[j] = c.item[i]; });
-  const m = { level: c.level, layer: c.layer, mat: c.mat, mode: c.mode, door: c.door, opt: c.opt || undefined, n, i: c.idx.length, pos: add(steps(pos, 3)), nrm: add(nrm), uv: add(uv), name: add(name), idx: 0, big: n > 65535 }; m.idx = add(steps(m.big ? c.idx : Uint16Array.from(c.idx), 1));
+  const m = { level: c.level, layer: c.layer, mat: c.mat, mode: c.mode, door: c.door, opt: c.opt || undefined, not: c.not || undefined, n, i: c.idx.length, pos: add(steps(pos, 3)), nrm: add(nrm), uv: add(uv), name: add(name), idx: 0, big: n > 65535 }; m.idx = add(steps(m.big ? c.idx : Uint16Array.from(c.idx), 1));
   if (c.mode === 'map') { const lm = new Uint16Array(n * 2); c.keep.forEach((i, j) => { const [X, Y] = place(c, i); lm[j * 2] = Math.round((X / W) * 65535); lm[j * 2 + 1] = Math.round((Y / Hh) * 65535); }); m.lm = add(steps(lm, 2)); }
   if (c.mode === 'corner') { m.day = add(steps(VC[0].slice(c.first * 4, (c.first + n) * 4), 4)); m.eve = add(steps(VC[1].slice(c.first * 4, (c.first + n) * 4), 4)); }
   return m;
