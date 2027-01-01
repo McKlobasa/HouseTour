@@ -51,8 +51,8 @@ export const materials = {
   screen: { name: 'TV', color: '#08090a', rough: 0.22, shine: 0.35 }, fireglass: { name: 'Stove glass', color: '#0b0908', rough: 0.08 }, log: { name: 'Firewood', color: '#7a5a3c', rough: 0.95 },
   pot: { name: 'Clay pot', color: '#b9a893', rough: 0.85 }, soil: { name: 'Soil', color: '#33271d', rough: 1 }, leaf: { name: 'Leaves', color: '#3d5a2d', rough: 0.5, double: true },
   vase: { name: 'Vase', color: '#4c5a40', rough: 0.3 }, dried: { name: 'Dried flowers', color: '#b08a5a', rough: 0.9, double: true },
-  art1: { name: 'Picture', map: 'art1', fit: true, rough: 0.7 }, art2: { name: 'Picture', map: 'art2', fit: true, rough: 0.7 }, art3: { name: 'Picture', map: 'art3', fit: true, rough: 0.7 },
   cliffs: { name: 'Painting', map: 'cliffs', fit: true, rough: 0.65 }, rustsea: { name: 'Painting', map: 'rustsea', fit: true, rough: 0.6 }, mountains: { name: 'Painting', map: 'mountains', fit: true, rough: 0.6 }, redpeak: { name: 'Painting', map: 'redpeak', fit: true, rough: 0.65 },
+  tealpeak: { name: 'Painting', map: 'tealpeak', fit: true, rough: 0.65 }, campfire: { name: 'Painting', map: 'campfire', fit: true, rough: 0.55 }, sunnypath: { name: 'Painting', map: 'sunnypath', fit: true, rough: 0.6 },
   print1: { name: 'Print', map: 'print1', fit: true, rough: 0.5 }, print2: { name: 'Print', map: 'print2', fit: true, rough: 0.5 }, print3: { name: 'Print', map: 'print3', fit: true, rough: 0.5 },
   // outside
   exterior: { name: 'Facade', color: '#d5d0c5', rough: 0.95 }, deck: { name: 'Wooden deck', map: 'deck', size: [0.56, 0.56], rough: 0.8, bump: 0.5 }, pavers: { name: 'Grey pavers', map: 'pavers', size: [1.6, 1.6], rough: 0.95 },

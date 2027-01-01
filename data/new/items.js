@@ -11,7 +11,6 @@ const ball = (mat, x, y, z, r) => ({ t: 'ball', mat, at: [x, y, z], r });
 const pillow = (mat, x, y, z, w, h, d, lean = 0, turn = 0) => ({ t: 'pillow', mat, at: [x, y, z], size: [w, h, d], lean, turn });
 /** flat shape standing against a wall: outline [x, height] around the middle, layers [distance from the wall, scale] towards the room (-y) */
 const plate = (mat, x, y, z, outline, layers, o = {}) => ({ t: 'plate', mat, at: [x, y, z], outline, layers, ...o });
-const picture = (art, x0, x1, z0, z1, y, frame = 'walnut') => [box(frame, x0, y, z0, x1, y + 0.03, z1, { bevel: 0.003 }), box('linenwhite', x0 + 0.025, y + 0.026, z0 + 0.025, x1 - 0.025, y + 0.032, z1 - 0.025, { bevel: 0 }), box(art, x0 + 0.075, y + 0.03, z0 + 0.075, x1 - 0.075, y + 0.034, z1 - 0.075, { bevel: 0 })];
 /** A cupboard with n doors (rows high) on its front side: 'x+', 'x-', 'y+' or 'y-'. open: height where the inside stops, to leave room for a sink. */
 const cupboard = (mat, [x0, y0, z0, x1, y1, z1], front, n = 1, rows = 1, o = {}) => {
   const ax = front[0] === 'x' ? 0 : 1, s = front[1] === '+' ? 1 : -1, t = 0.02, g = 0.0018, a = [x0, y0], b = [x1, y1], out = [], c0 = [...a], c1 = [...b];
@@ -205,12 +204,14 @@ const hallOpen = [
 
 
 // ---- paintings. hang: middle x, height of the upper edge, width and height of the picture; side: where the room is (+1 north, -1 south)
-const hang = (art, x, top, w, h, y, side, frame = 'walnut') => { const at = (d0, d1) => (side > 0 ? [y + d0, y + d1] : [y - d1, y - d0]), part = (mat, e, d0, d1, o) => { const [p, q] = at(d0, d1); return box(mat, x - w / 2 - e, p, top - h - e, x + w / 2 + e, q, top + e, o); }; return [part(frame, 0.018, -0.008, 0.036, { bevel: 0.002 }), part(art, 0, 0.03, 0.04, { bevel: 0 })]; };
+const hang = (art, x, top, w, h, y, side, frame = 'walnut') => { const rim = art === 'tealpeak' ? 0.001 : 0.018 /* its own frame is in the picture */, at = (d0, d1) => (side > 0 ? [y + d0, y + d1] : [y - d1, y - d0]), part = (mat, e, d0, d1, o) => { const [p, q] = at(d0, d1); return box(mat, x - w / 2 - e, p, top - h - e, x + w / 2 + e, q, top + e, o); }; return [part(frame, rim, -0.008, 0.036, { bevel: 0.002 }), part(art, 0, 0.03, 0.04, { bevel: 0 })]; };
 /** framed print with a white mount: 30 x 40 cm, picture 19 x 25 cm */
 const print = (art, x, z, y) => [box('walnut', x - 0.15, y - 0.026, z - 0.2, x + 0.15, y + 0.008, z + 0.2, { bevel: 0.002 }), box('linenwhite', x - 0.136, y - 0.028, z - 0.186, x + 0.136, y - 0.02, z + 0.186, { bevel: 0 }), box(art, x - 0.095, y - 0.0295, z - 0.127, x + 0.095, y - 0.024, z + 0.127, { bevel: 0 })];
-// The four paintings, each for the entrance and for the wall behind the sofa: [finish, name, width and height at the entrance, behind the sofa]
-const art = [['cliffs', 'White cliffs', 0.85, 1.4, 0.79, 1.3], ['rustsea', 'Rust and navy sea', 1.05, 1.4, 0.975, 1.3], ['mountains', 'Blue mountains', 1.05, 1.4, 0.975, 1.3], ['redpeak', 'Red peak', 1.15, 1.15, 1.1, 1.1]];
-const paintings = art.flatMap(([m, name, w, h, w2, h2]) => [{ id: `painting-entrance-${m}`, option: `entrance${m}`, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, 2.88, 2.15, w, h, 7.7305, 1) }, { id: `painting-sofa-${m}`, option: `sofa${m}`, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, 1.2, 2.28, w2, h2, -0.0095, 1) }]);
+// The paintings: [finish, name, width and height at the entrance, behind the sofa left of the frame, right of it]. Each can hang in all three places, see options.
+const art = [['cliffs', 'White cliffs', 0.85, 1.4, 0.79, 1.3, 0.66, 1.09], ['rustsea', 'Rust and navy sea', 1.05, 1.4, 0.975, 1.3, 0.72, 0.96], ['mountains', 'Blue mountains', 1.05, 1.4, 0.975, 1.3, 0.72, 0.96], ['redpeak', 'Red peak', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74],
+  ['tealpeak', 'Teal mountain', 1.2, 1.076, 1.15, 1.031, 0.78, 0.7], ['campfire', 'Campfire by the lake', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74], ['sunnypath', 'Sunny path', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74]];
+const places = { entrance: { group: 'Painting at the entrance', first: 'cliffs' }, sofa: { group: 'Painting behind the sofa, by the window', first: 'rustsea' }, sofatwo: { group: 'Painting behind the sofa, by the slats', first: 'campfire' } };
+const paintings = art.flatMap(([m, name, w, h, w2, h2, w3, h3]) => [['entrance', 2.88, 2.15, w, h, 7.7305], ['sofa', 1.2, 2.28, w2, h2, -0.0095], ['sofatwo', 2.765, 1.63 + h3 / 2, w3, h3, -0.0095]].map(([place, x, top, pw, ph, y]) => ({ id: `painting-${place}-${m}`, option: place + m, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, x, top, pw, ph, y, 1) })));
 // Prints along the stairs, rising with the steps. Swap print1 to print3 in materials.js for photos.
 const stairPrints = { id: 'stair-prints', name: 'Framed prints', floor: 'P', solid: false, build: [5.1, 5.52, 5.94, 6.36, 5.31, 5.73, 6.15].flatMap((x, i) => print(`print${(i % 3) + 1}`, x, 1.68 + 0.84 * (x - 4.93) + (i > 3 ? 0.6 : 0), 7.3925 + (x - 4.9) * 0.0038)) };
 
@@ -289,8 +290,7 @@ export const options = [
   { id: 'sideboard', head: 'Ideas to try', name: 'Sideboard by the dining table', on: false, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
   { id: 'mat', head: 'Ideas to try', name: 'Doormat inside the front door', on: false },
   { id: 'laundryshelf', head: 'Ideas to try', name: 'Shelf above the washing machine', on: false },
-  ...art.map(([m, name], i) => ({ id: `entrance${m}`, group: 'Painting at the entrance', name, on: i === 0 })),
-  ...art.map(([m, name], i) => ({ id: `sofa${m}`, group: 'Painting behind the sofa', name, on: i === 1 })),
+  ...Object.entries(places).flatMap(([place, { group, first }]) => art.map(([m, name]) => ({ id: place + m, group, name, on: m === first }))),
 ];
 export const items = [
   // ---- living and dining room
@@ -315,13 +315,13 @@ export const items = [
   { id: 'firewood', name: 'Firewood', floor: 'P', solid: false, build: [[3.325, 3.43, 3.54, 3.65, 3.765], [3.378, 3.485, 3.595, 3.71], [3.33, 3.432, 3.54]].flatMap((row, j) => row.flatMap((y, i) => { const r = 0.047 + ((i * 3 + j * 2) % 4) * 0.0018, x = 6.985 + ((i * 5 + j * 3) % 4) * 0.007, z = 0.096 + j * 0.091; return [{ t: 'log', mat: 'log', at: [x, y, z], len: 0.34, r }, { t: 'log', mat: 'logend', at: [x - 0.002, y, z], len: 0.01, r: r * 0.87 }]; })) },
   { id: 'plant', name: 'Monstera', floor: 'P', model: 'plant', at: [6.98, 4.86, 0] },
   { id: 'piano', name: 'Upright piano', floor: 'P', model: 'piano', at: [5.62, 4.905, 0], grain: 'x' },
-  { id: 'pictures', name: 'Pictures by the table', floor: 'P', solid: false, build: [...picture('art1', 4.87, 6.11, 1.44, 2.18, 0), ...picture('art3', 5.03, 5.55, 0.92, 1.36, 0), ...picture('art2', 5.72, 6.06, 0.92, 1.36, 0)] },
-  { id: 'picture-piano', name: 'Picture above the piano', floor: 'P', solid: false, build: [box('walnut', 4.96, 5.192, 1.2, 5.88, 5.228, 2.14, { bevel: 0.003 }), box('art1', 5.0, 5.189, 1.24, 5.84, 5.194, 2.1, { bevel: 0 })] },
+  { id: 'pictures', name: 'Paintings by the table', floor: 'P', solid: false, build: [...hang('tealpeak', 6.38, 1.96, 0.8, 0.717, 0, 1), ...hang('mountains', 5.49, 2.1, 0.75, 1.0, 0, 1), ...hang('redpeak', 4.63, 1.96, 0.72, 0.72, 0, 1)] },
+  { id: 'picture-piano', name: 'Painting above the piano', floor: 'P', solid: false, build: hang('sunnypath', 5.42, 2.12, 0.88, 0.88, 5.228, -1) },
   { id: 'guitar', name: 'Resonator parlor guitar', floor: 'P', solid: false, build: resonator(6.18, 5.231, 1.2) },
   washes('light-brick', 'LED strip above the brick wall', 'P', [[[7.428, 0.03, 2.43], [7.379, 3.37, 2.43], 'down', 1.5], [[7.374, 3.66, 2.43], [7.37, 3.92, 2.43], 'down', 1.5], [[7.01, 3.97, 2.43], [7.01, 4.45, 2.43], 'down', 1.2], [[7.28, 4.5, 2.43], [7.27, 5.2, 2.43], 'down', 1.2]]),
   washes('light-curtain', 'LED strip above the curtains', 'P', [[[0.28, 0.38, 2.43], [0.28, 3.4, 2.43], 'down', 0.8]]),
   washes('light-sofa', 'LED strip behind the sofa', 'P', [[[0.06, 0.035, 0.59], [2.1, 0.035, 0.59], 'up', 0.8], [[2.31, 0.035, 0.59], [3.2, 0.035, 0.59], 'up', 0.8]], { ceiling: false }),
-  pictureLight('light-pictures', 5.19, 5.79, 0, 2.27, 1), pictureLight('light-piano', 5.17, 5.67, 5.228, 2.23, -1),
+  pictureLight('light-pictures', 4.69, 6.29, 0, 2.27, 1), pictureLight('light-piano', 5.17, 5.67, 5.228, 2.23, -1),
   sconce('lamp-tv-wall', 'P', 3.78, 4.0, 'x+'),
   // ---- kitchen
   // pendant above the sink: brass shade, lower edge 81 cm above the worktop
