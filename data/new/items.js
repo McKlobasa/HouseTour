@@ -185,8 +185,7 @@ export const items = [
   { id: 'bath-door', name: 'Sliding glass door', floor: 'P', solid: false, build: [bar('black', [5.2, 10.755, 2.12], [6.9, 10.755, 2.12], 0.025, 0.035), bar('black', [6.06, 10.752, 0.85], [6.06, 10.752, 1.15], 0.014)], glass: [[6.0, 10.768, 0.02, 6.74, 10.776, 2.1]] },
   washes('light-bath', 'LED strips above the bathroom tiles', 'P', [[[4.79, 12.735, 2.43], [6.8, 12.735, 2.43], 'down', 1.2], [[4.795, 11.02, 2.43], [4.785, 12.68, 2.43], 'down', 1]]),
   // ---- upstairs hall
-  sconce('lamp-up-1', 'N', 3.76, 6.4, 'x+'), sconce('lamp-up-2', 'N', 3.813, 4.38, 'x+'), sconce('lamp-up-3', 'N', 3.9, 2.99, 'y+'),
-  { id: 'hall-wardrobe', name: 'Walnut hall wardrobes', floor: 'N', build: cupboard('walnut', [5.115, 2.99, 0, 5.6, 5.285, 2.421], 'x-', 4) },
+  sconce('lamp-up-1', 'N', 3.76, 6.4, 'x+'), sconce('lamp-up-2', 'N', 3.813, 4.38, 'x+'), sconce('lamp-up-3', 'N', 4.9465, 4.72, 'x-'),
   // ---- bedroom
   { id: 'bed', name: 'Double bed', floor: 'N', model: 'bed', at: [6.08, 1.115, 0], grain: 'y' },
   nightstand(1, 4.86), nightstand(2, 7.235),
@@ -195,16 +194,21 @@ export const items = [
   { id: 'bedroom-wardrobe', name: 'Bedroom wardrobes', floor: 'N', build: cupboard('walnut', [3.552, 0, 0, 4.17, 2.84, 2.421], 'x+', 5) },
   washes('light-headboard', 'LED strip on the headboard', 'N', [[[4.22, 0.062, 1.137], [7.45, 0.062, 1.137], 'up', 0.8]], { ceiling: false }),
   // ---- upstairs bathroom
-  washes('light-upbath', 'LED strips in the bathroom', 'N', [[[7.40, 4.47, 0.896], [7.39, 5.28, 0.896], 'up', 1], [[5.76, 4.4, 2.06], [5.76, 4.9, 2.06], 'x+', 1.5], [[7.385, 3.03, 2.405], [7.38, 3.87, 2.405], 'down', 1.2]], { ceiling: false }),
-  { id: 'up-shower', name: 'Shower cabin', floor: 'N', model: 'showertray', at: [6.99, 3.445, 0], build: [bar('black', [6.54, 3.0, 2.0], [6.54, 3.9, 2.0], 0.025), bar('black', [6.54, 3.9, 2.0], [7.44, 3.9, 2.0], 0.025), bar('black', [6.54, 3.9, 0.12], [6.54, 3.9, 2.01], 0.025), bar('black', [6.54, 3.005, 0.12], [6.54, 3.005, 2.0], 0.025), bar('black', [7.435, 3.9, 0.12], [7.435, 3.9, 2.0], 0.025), bar('black', [6.54, 3.0, 0.135], [6.54, 3.9, 0.135], 0.02), bar('black', [6.54, 3.9, 0.135], [7.44, 3.9, 0.135], 0.02), bar('black', [6.52, 3.75, 0.95], [6.52, 3.75, 1.25], 0.014)], glass: [[6.537, 3.01, 0.14, 6.543, 3.89, 1.99], [6.55, 3.897, 0.14, 7.43, 3.903, 1.99]] },
-  { id: 'up-showerset', name: 'Shower fittings', floor: 'N', solid: false, model: 'showerset', at: [7.368, 3.44, 0.95] },
-  { id: 'up-wc-box', name: 'Cistern box', floor: 'N', build: [box('burgundy', 7.27, 4.436, 0, 7.44, 5.3, 0.89, { bevel: 0.002 })] },
-  { id: 'up-wc', name: 'Wall-hung toilet', floor: 'N', model: 'toilet', at: [7.0, 4.85, 0.072] },
-  { id: 'up-flush', name: 'Flush plate', floor: 'N', solid: false, model: 'flush', at: [7.267, 4.85, 0.62] },
-  { id: 'up-basin', name: 'Washbasin and tap', floor: 'N', model: 'basin', at: [5.93, 4.65, 0.484], turn: 90, build: cupboard('walnut', [5.7, 4.3, 0.44, 6.14, 5.0, 0.742], 'x+', 1) },
-  { id: 'up-mirror', name: 'Oval mirror', floor: 'N', solid: false, model: 'mirror', at: [5.718, 4.65, 1.13], turn: 90, mirror: { at: [5.728, 4.65, 1.5565], face: 'x+', w: 0.485, h: 0.815, round: 0.22 } },
+  washes('light-upbath', 'LED strips in the bathroom', 'N', [[[7.37, 4.47, 0.896], [7.36, 5.28, 0.896], 'up', 1], [[5.125, 4.18, 2.405], [5.135, 5.25, 2.405], 'down', 2], [[6.15, 5.272, 2.405], [7.2, 5.283, 2.405], 'down', 0.9]], { ceiling: false }),
+  // shower over the full width of the room, 1.0 m long, behind a glass screen with a door
+  { id: 'up-shower', name: 'Shower, 100 x 115 cm', floor: 'N', build: [box('ceramic', 5.1, 4.145, 0, 6.09, 5.292, 0.025, { bevel: 0.003 }), box('ceramic', 5.1, 4.145, 0.025, 5.15, 5.292, 0.05), box('ceramic', 6.05, 4.13, 0.025, 6.1, 5.296, 0.05), box('ceramic', 5.15, 4.13, 0.025, 6.05, 4.18, 0.05), box('ceramic', 5.15, 5.245, 0.025, 6.05, 5.296, 0.05), cyl('steel', 5.36, 4.72, 0.0245, 0.029, 0.055),
+    bar('black', [6.075, 4.13, 2.0], [6.075, 5.294, 2.0], 0.025), bar('black', [6.075, 4.136, 0.05], [6.075, 4.136, 2.0], 0.02), bar('black', [6.075, 5.29, 0.05], [6.075, 5.29, 2.0], 0.02), bar('black', [6.075, 4.72, 0.05], [6.075, 4.72, 2.0], 0.02), bar('black', [6.1, 4.64, 0.95], [6.1, 4.64, 1.25], 0.014)], glass: [[6.072, 4.146, 0.06, 6.078, 4.71, 1.99], [6.072, 4.73, 0.06, 6.078, 5.28, 1.99]] },
+  { id: 'up-showerset', name: 'Shower fittings', floor: 'N', solid: false, model: 'showerset', at: [5.172, 4.72, 0.95], turn: 180 },
+  // boxed-in frame for the wall-hung toilet: 18 cm deep, and low enough (89 cm) to stay under the window
+  { id: 'up-wc-box', name: 'Boxed-in toilet frame', floor: 'N', build: [box('burgundy', 7.25, 4.436, 0, 7.44, 5.308, 0.89, { bevel: 0.002 })] },
+  { id: 'up-wc', name: 'Wall-hung toilet', floor: 'N', model: 'toilet', at: [6.979, 4.87, 0.072] },
+  { id: 'up-flush', name: 'Flush plate', floor: 'N', solid: false, model: 'flush', at: [7.247, 4.87, 0.62] },
+  // the vanity stands in the bedroom, between the two doors
+  { id: 'up-basin', name: 'Washbasin and tap', floor: 'N', model: 'basin', at: [5.49, 3.649, 0.484], build: cupboard('walnut', [4.92, 3.434, 0.44, 6.06, 3.877, 0.742], 'y-', 2) },
+  { id: 'up-mirror', name: 'Oval mirror', floor: 'N', solid: false, model: 'mirror', at: [5.49, 3.862, 1.13], mirror: { at: [5.49, 3.852, 1.5565], face: 'y-', w: 0.485, h: 0.815, round: 0.22 } },
+  washes('light-vanity', 'LED strip above the vanity mirror', 'N', [[[5.24, 3.82, 2.06], [5.74, 3.82, 2.06], 'y-', 1.3]], { ceiling: false }),
   // ---- children's room and the room next to it
-  washes('light-kid', 'LED strip on the wardrobe', 'N', [[[0.0, 4.6, 2.306], [1.8, 4.6, 2.306], 'up', 1.3]], { ceiling: false }),
+  sconce('lamp-kid-3', 'N', 2.7, 4.342, 'y+', 1.72),
   sconce('lamp-kid-1', 'N', 2.6, 7.394, 'y-', 1.55), sconce('lamp-kid-2', 'N', 0.6, 7.403, 'y-', 1.55),
   sconce('lamp-room-1', 'N', 3.382, 1.0, 'x-'), sconce('lamp-room-2', 'N', 3.37, 2.3, 'x-'), sconce('lamp-room-3', 'N', 1.7, -0.022, 'y+'),
   { id: 'kid-bed', name: "Child's bed", floor: 'N', model: 'kidbed', at: [2.47, 6.885, 0], grain: 'x' },
@@ -212,7 +216,6 @@ export const items = [
   { id: 'kid-rug', name: 'Blue rug', floor: 'N', solid: false, build: [box('rugblue', 1.45, 5.35, 0, 3.45, 6.3, 0.016, { bevel: 0.004 })] },
   { id: 'kid-desk', name: 'White desk', floor: 'N', build: [box('white', -0.05, 6.78, 0.72, 1.24, 7.385, 0.75), box('white', 1.21, 6.8, 0, 1.24, 7.385, 0.72), box('white', -0.05, 6.8, 0, -0.02, 7.385, 0.72)] },
   { id: 'kid-chair', name: 'Coral chair', floor: 'N', model: 'kidchair', at: [0.62, 6.62, 0], turn: 12 },
-  { id: 'kid-wardrobe', name: 'White wardrobe', floor: 'N', build: cupboard('white', [-0.03, 4.08, 0, 1.845, 4.66, 2.3], 'y+', 4) },
   { id: 'kid-wall', name: 'Burgundy wall panels', floor: 'N', solid: false, build: [box('burgundy', -0.08, 7.375, 0, 3.57, 7.41, 0.97, { bevel: 0 }), box('burgundy', -0.08, 4.7, 0, -0.04, 7.38, 0.97, { bevel: 0 })] },
   spots('spots-basement', 'P', -0.14, [[4.3, 6.4], [1.8, 6]]),
   // ---- outside
@@ -226,7 +229,7 @@ export const doors = [
   { id: 'wc-door', name: 'WC door', floor: 'P', hinge: [4.74, 9.52], edge: [5.53, 9.51], h: 2.0, swing: 100 },
   { id: 'cellar-door', name: 'Door to the basement stairs', floor: 'P', hinge: [4.88, 5.505], edge: [4.88, 6.295], h: 2.02, swing: 105 },
   { id: 'kid-door', name: "Door to the child's room", floor: 'N', hinge: [3.735, 4.695], edge: [3.712, 5.47], h: 1.955, swing: 100 },
-  { id: 'room-door', name: 'Door to the room', floor: 'N', hinge: [3.45, 3.735], edge: [3.455, 3.045], h: 2.02, swing: -95 },
-  { id: 'bedroom-door', name: 'Bedroom door', floor: 'N', hinge: [4.265, 2.925], edge: [5.035, 2.925], h: 2.02, swing: -95 },
-  { id: 'upbath-door', name: 'Upstairs bathroom door', floor: 'N', hinge: [5.815, 2.925], edge: [6.485, 2.925], h: 2.02, swing: 95 },
+  { id: 'room-door', name: 'Door to the room', floor: 'N', hinge: [1.665, 3.96], edge: [0.9, 3.938], h: 1.96, swing: 95 },
+  { id: 'bedroom-door', name: 'Bedroom door', floor: 'N', hinge: [3.99, 4.013], edge: [4.77, 4.006], h: 1.955, swing: -95 },
+  { id: 'upbath-door', name: 'Upstairs bathroom door', floor: 'N', hinge: [6.885, 3.99], edge: [6.215, 3.998], h: 2.02, swing: 92 },
 ];

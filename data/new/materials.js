@@ -57,7 +57,7 @@ export const materials = {
 // Which finish each room gets.
 export const rooms = {
   P1: ['paint', 'tile'], P3: ['paint', 'tile'], P4: ['green', 'tile'], P5: ['paint', 'tile'], P7: ['paint', 'tile'], P8: ['paint', 'tile'],
-  N1: ['paint', 'floor'], N1b: ['paint', 'floor'], N2: ['burgundy', 'tile'], N3: ['paint', 'floor'], N4: ['paint', 'floor'], N5: ['paint', 'floor'],
+  N1: ['paint', 'floor'], N2: ['burgundy', 'tile'], N3: ['paint', 'floor'], N4: ['paint', 'floor'], N5: ['paint', 'floor'],
   K1: ['paint', 'oldtile'], K2: ['paint', 'oldtile'],
 };
 // Building parts.

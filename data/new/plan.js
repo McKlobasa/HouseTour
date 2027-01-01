@@ -2,11 +2,11 @@
 // After a change: npm run new (rebuilds furniture, light and the page).
 export const plan = {
   // Walls marked dark red in the drawing, plus the small pieces that hang on them. Their doors go with them.
-  removeWalls: ['P9-P7', 'P6-P7', 'P5-P7', 'P5-P6-vrata', 'P5-P8', 'P2-P3', 'P2-P4', 'P3-P4', 'N2-N3', 'N1-N3', 'N1-N2-vrata', 'N4-N5', 'N5-N3'],
+  removeWalls: ['P9-P7', 'P6-P7', 'P5-P7', 'P5-P6-vrata', 'P5-P8', 'P2-P3', 'P2-P4', 'P3-P4', 'N2-N3', 'N1-N2-vrata'],
   removeOpenings: ['V4', 'V10', 'O4a', 'O4b', 'O10a', 'O10b'],
   // Tall windows go down to the floor.
   changeOpenings: {
-    O3: { z0: 0, sillPoly: undefined, floor: 'P7' }, V1: { floor: 'P1' }, V2: { floor: 'P1' }, V3: { floor: 'P3', kind: 'frame' }, V11: { floor: 'N4', leaf: undefined },
+    O3: { z0: 0, sillPoly: undefined, floor: 'P7' }, V1: { floor: 'P1' }, V2: { floor: 'P1' }, V3: { floor: 'P3', kind: 'frame' }, V11: { floor: 'N4', leaf: undefined }, V13: { floor: 'N3', leaf: undefined }, V14: { floor: 'N5', leaf: undefined },
     O7: { kind: 'window', sill: 'brick' }, V15: {},
   },
   // Single wall corners: [floor, measured, new]. An empty new corner drops it.
@@ -25,9 +25,8 @@ export const plan = {
     { id: 'KO', level: 'P', wall: 'Kuhinja', kind: 'rough', z0: 0, z1: 2.2, floor: 'P8', poly: [[3.6427, 5.13], [3.6787, 6.6], [3.4975, 6.6], [3.4669, 5.13]] },
     { id: 'KV', level: 'P', wall: 'Kopalnica', kind: 'rough', z0: 0, z1: 2.07, floor: 'P4', poly: [[6.18, 10.79], [6.18, 10.9363], [5.43, 10.9522], [5.43, 10.79]] },
     { id: 'D-klet', level: 'P', wall: 'Stopnice', kind: 'frame', z0: 0, z1: 2.04, floor: 'P5', poly: [[4.93, 5.49], [4.93, 6.31], [4.83, 6.31], [4.83, 5.49]] },
-    { id: 'D-N3', level: 'N', wall: 'Spalnica', kind: 'frame', z0: 2.645, z1: 4.685, floor: 'N3', poly: [[4.25, 2.86], [5.05, 2.86], [5.05, 2.99], [4.25, 2.99]] },
-    { id: 'D-N2', level: 'N', wall: 'Spalnica', kind: 'frame', z0: 2.645, z1: 4.685, floor: 'N2', poly: [[5.8, 2.86], [6.5, 2.86], [6.5, 2.99], [5.8, 2.99]] },
-    { id: 'D-N5', level: 'N', wall: 'Soba-hodnik', kind: 'frame', z0: 2.645, z1: 4.685, floor: 'N5', poly: [[3.5472, 3.03], [3.5452, 3.75], [3.3548, 3.75], [3.3619, 3.03]] },
+    // the small bathroom upstairs is entered from the bedroom
+    { id: 'D-N2', level: 'N', wall: 'Spalnica', kind: 'frame', z0: 2.645, z1: 4.685, floor: 'N2', poly: [[6.2, 3.876], [6.9, 3.8726], [6.9, 4.107], [6.2, 4.1206]] },
   ],
   addWalls: [
     { id: 'P8-P9 polnilo', level: 'P', polys: [[[0.067, 3.835], [0.851, 3.8455], [0.851, 4.0159], [0.067, 4.0018]]] },
@@ -37,10 +36,10 @@ export const plan = {
     { id: 'Kopalnica', level: 'P', polys: [[[4.7042, 10.79], [5.43, 10.79], [5.43, 10.9522], [4.7295, 10.9671]], [[6.18, 10.79], [6.884, 10.79], [6.884, 10.9215], [6.18, 10.9363]]] },
     // Closed only in front of the basement stairs; the stairs going up are open to the ceiling.
     { id: 'Stopnice', level: 'P', polys: [[[4.83, 5.2222], [4.952, 5.2229], [4.9497, 5.4186], [4.93, 5.4186], [4.93, 5.49], [4.83, 5.49]], [[4.83, 6.31], [4.93, 6.31], [4.93, 6.422], [4.83, 6.422]]] },
-    { id: 'Spalnica', level: 'N', polys: [[[3.5493, 2.86], [4.25, 2.86], [4.25, 2.99], [3.549, 2.99]], [[5.05, 2.86], [5.8, 2.86], [5.8, 2.99], [5.05, 2.99]], [[6.5, 2.86], [7.4521, 2.86], [7.4505, 2.99], [6.5, 2.99]]] },
-    { id: 'Kopalnica zgoraj', level: 'N', polys: [[[5.6, 2.99], [5.7, 2.99], [5.7, 5.294], [5.6, 5.293]]] },
-    { id: 'Soba-hodnik', level: 'N', polys: [[[3.3915, -0.011], [3.5557, -0.0167], [3.5472, 3.03], [3.3619, 3.03]], [[3.3548, 3.75], [3.5452, 3.75], [3.545, 3.8183], [3.3541, 3.8183]]] },
-    { id: 'Soba-soba', level: 'N', polys: [[[-0.0297, 4.031], [-0.0433, 3.7901], [1.8575, 3.8478], [1.8575, 4.0825]]] },
+    // the measured wall between bedroom and small room, with the new door opening
+    { id: 'Spalnica', level: 'N', polys: [[[4.941, 3.882], [6.2, 3.876], [6.2, 4.1206], [5.093, 4.142], [5.093, 4.143], [4.942, 4.143], [4.942, 4.128]], [[6.9, 3.8726], [7.438, 3.87], [7.438, 4.143], [7.105, 4.143], [7.105, 4.103], [6.9, 4.107]]] },
+    // the old hallway door of the small room is closed up
+    { id: 'Kopalnica zgoraj', level: 'N', polys: [[[4.942, 4.143], [5.093, 4.143], [5.1036, 5.1272], [4.9526, 5.1272]]] },
   ],
   rooms: [
     { id: 'P1', name: 'Hodnik', level: 'P', spot: [4.4, 8.4], poly: [[4.7198, 9.468], [4.7062, 9.4136], [1.8529, 9.4053], [1.8319, 7.7292], [3.922, 7.73], [3.922, 7.388], [4.839, 7.392], [4.839, 7.731], [6.3274, 7.7319], [6.3274, 7.9499], [6.991, 7.9536], [6.9869, 9.4729], [5.5448, 9.49]] },
@@ -50,11 +49,10 @@ export const plan = {
     { id: 'P7', name: 'Dnevna soba in jedilnica', level: 'P', spot: [4.0, 3.1], poly: [[0.0283, -0.0134], [2.1765, -0.0054], [2.3596, -0.0019], [7.4984, 0.0023], [7.438, 3.9466], [7.0804, 3.942], [7.0804, 4.4685], [7.3561, 4.4685], [7.3436, 5.238], [4.952, 5.2229], [4.9677, 4.1178], [3.78, 4.0924], [3.78, 3.898], [3.46, 3.894], [2.2731, 3.8782], [1.786, 3.858], [0.067, 3.835], [-0.0072, 3.834]] },
     { id: 'P8', name: 'Kuhinja', level: 'P', spot: [2.6, 5.9] },
     { id: 'N1', name: 'Zgornji hodnik', level: 'N', spot: [4.3, 5.6] },
-    { id: 'N1b', name: 'Hodnik z omarami', level: 'N', spot: [4.4, 3.7], poly: [[3.549, 2.99], [5.6, 2.99], [5.6, 5.293], [5.1053, 5.2877], [5.1036, 5.1272], [4.9527, 5.1272], [4.9418, 4.1284], [3.8225, 4.1436], [3.6425, 4.1433], [3.6425, 3.888], [3.5447, 3.888]] },
-    { id: 'N2', name: 'Kopalnica zgoraj', level: 'N', spot: [6.15, 3.9], poly: [[5.7, 2.99], [7.4505, 2.99], [7.4375, 4.143], [7.1052, 4.143], [7.1052, 4.4356], [7.4378, 4.4356], [7.4202, 5.3113], [5.7, 5.294]] },
-    { id: 'N3', name: 'Spalnica', level: 'N', spot: [4.75, 2.45], poly: [[3.5557, -0.0172], [7.4933, -0.0057], [7.4521, 2.86], [3.5493, 2.86]] },
+    { id: 'N2', name: 'Kopalnica zgoraj', level: 'N', spot: [6.4, 4.45] },
+    { id: 'N3', name: 'Spalnica', level: 'N', spot: [4.8, 2.9] },
     { id: 'N4', name: 'Otroška soba', level: 'N', spot: [2.6, 5.0] },
-    { id: 'N5', name: 'Soba', level: 'N', spot: [1.6, 2.4], poly: [[-0.0433, 3.7901], [0.0135, -0.0312], [3.3915, -0.011], [3.3541, 3.8183], [3.3534, 3.8932]] },
+    { id: 'N5', name: 'Soba', level: 'N', spot: [1.6, 2.4] },
     { id: 'K1', name: 'Klet s stopniščem', level: 'K', spot: [4.3, 6.4] }, { id: 'K2', name: 'Kurilnica', level: 'K', spot: [1.8, 6] },
   ],
   floors: { P: 0, N: 2.645 }, ceilings: { P: 2.445, N: 5.066 },
