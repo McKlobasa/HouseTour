@@ -95,12 +95,14 @@ for (let s = 0; s < sets.length; s++) {
 }
 // ---- geometry file: a JSON head, then packed numbers
 const bins = []; let at = 0; const add = (a) => { const b = Buffer.from(a.buffer, a.byteOffset, a.byteLength), pad = (4 - (b.length % 4)) % 4, o = at; bins.push(b, Buffer.alloc(pad)); at += b.length + pad; return o; };
+// differences between neighbours, with low and high bytes kept apart: the same numbers in a file a third smaller
+const steps = (a, st) => { const n = a.length, size = a.BYTES_PER_ELEMENT, d = a.slice(), out = new Uint8Array(n * size); for (let i = st; i < n; i++) d[i] = a[i] - a[i - st]; const b = new Uint8Array(d.buffer); for (let i = 0; i < n; i++) for (let k = 0; k < size; k++) out[k * n + i] = b[i * size + k]; return out; };
 const meta = G.chunks.filter((c) => c.item.length).map((c) => {
   const n = c.keep.length, pos = new Int16Array(n * 3), nrm = new Int8Array(n * 4), uv = new Float32Array(n * 2), name = new Uint8Array(n);
   c.keep.forEach((i, j) => { for (const k of [0, 1, 2]) { pos[j * 3 + k] = Math.round(c.pos[i * 3 + k] * 2000); nrm[j * 4 + k] = Math.round(c.nrm[i * 3 + k] * 127); } uv[j * 2] = c.uv[i * 2]; uv[j * 2 + 1] = c.uv[i * 2 + 1]; name[j] = c.item[i]; });
-  const m = { level: c.level, layer: c.layer, mat: c.mat, mode: c.mode, door: c.door, opt: c.opt || undefined, n, i: c.idx.length, pos: add(pos), nrm: add(nrm), uv: add(uv), name: add(name), idx: 0, big: n > 65535 }; m.idx = add(m.big ? c.idx : Uint16Array.from(c.idx));
-  if (c.mode === 'map') { const lm = new Uint16Array(n * 2); c.keep.forEach((i, j) => { const [X, Y] = place(c, i); lm[j * 2] = Math.round((X / W) * 65535); lm[j * 2 + 1] = Math.round((Y / Hh) * 65535); }); m.lm = add(lm); }
-  if (c.mode === 'corner') { m.day = add(VC[0].subarray(c.first * 4, (c.first + n) * 4)); m.eve = add(VC[1].subarray(c.first * 4, (c.first + n) * 4)); }
+  const m = { level: c.level, layer: c.layer, mat: c.mat, mode: c.mode, door: c.door, opt: c.opt || undefined, n, i: c.idx.length, pos: add(steps(pos, 3)), nrm: add(nrm), uv: add(uv), name: add(name), idx: 0, big: n > 65535 }; m.idx = add(steps(m.big ? c.idx : Uint16Array.from(c.idx), 1));
+  if (c.mode === 'map') { const lm = new Uint16Array(n * 2); c.keep.forEach((i, j) => { const [X, Y] = place(c, i); lm[j * 2] = Math.round((X / W) * 65535); lm[j * 2 + 1] = Math.round((Y / Hh) * 65535); }); m.lm = add(steps(lm, 2)); }
+  if (c.mode === 'corner') { m.day = add(steps(VC[0].slice(c.first * 4, (c.first + n) * 4), 4)); m.eve = add(steps(VC[1].slice(c.first * 4, (c.first + n) * 4), 4)); }
   return m;
 });
 const info = Buffer.from(JSON.stringify({ chunks: meta, names: G.names, range, rooms, doors: G.doors, mirrors: G.mirrors, glass: G.glass, solids: G.solidItems, options: G.options.map(({ id, name, on }) => ({ id, name, on })), shades: G.shades, lights: L.map((l) => ({ ...l })) }));

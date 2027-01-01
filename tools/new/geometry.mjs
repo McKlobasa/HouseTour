@@ -141,7 +141,7 @@ export function buildGeometry({ density = 36 } = {}) {
   for (const b of H.beams) soup('stairs', '', b.mat, shape.bar(b), 0, { fine: 0.25 });
 
   // ---- the pieces
-  const lights = [], mirrors = [], solidItems = [], F = { P: 0, N: 2.645 };
+  const lights = [], mirrors = [], solidItems = [], F = { P: 0, N: 2.645, K: -2.151 };
   for (const it of items) {
     if (it.hidden) continue;
     optOf = it.option ? options.findIndex((o) => o.id === it.option) + 1 : 0; if (it.option && !optOf) throw new Error(`no option called ${it.option}`); const s0n = solidItems.length;

@@ -10,14 +10,14 @@ let H = states.current.house;
 const $ = (q) => document.querySelector(q);
 const touch = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-let dirty = true, ratio = Math.min(devicePixelRatio, 2);
+let dirty = true, full = Math.min(devicePixelRatio, 2), ratio = full, still = 0; // ratio: sharpness while moving
 renderer.setPixelRatio(ratio);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
 document.body.prepend(renderer.domElement);
 const cv = renderer.domElement;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe0ea');
-const walkCam = new THREE.PerspectiveCamera(70, 1, 0.05, 200), topCam = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+const walkCam = new THREE.PerspectiveCamera(70, 1, 0.05, 200), topCam = new THREE.PerspectiveCamera(45, 1, 0.1, 200); for (const c of [walkCam, topCam]) c.layers.enable(1);
 walkCam.rotation.order = 'YXZ';
 const mid = new THREE.Vector3(3.8, 1, -4.5);
 scene.add(new THREE.HemisphereLight('#ffffff', '#efe9df', 2.7));
@@ -83,13 +83,14 @@ for (const [id, s] of Object.entries(states)) {
 async function show(id) {
   const s = states[id]; if (loading) return;
   if (s.rich && !rich) {
+    const bar = (p) => { $('#load i').style.width = `${Math.round(p * 100)}%`; };
     loading = id; $('#load').hidden = false; await new Promise((r) => setTimeout(r, 30));
-    try { rich = await loadNew(renderer, s.house, touch, (p) => { $('#load i').style.width = `${Math.round(p * 100)}%`; }); } catch (e) { console.error(e); $('#load span').textContent = 'The new state could not be loaded on this device.'; loading = null; return; }
+    try { rich = await loadNew(renderer, s.house, touch, (p) => bar(p * 0.45)); await rich.ready(walkCam, me, () => renderer.render(scene, walkCam), (p) => bar(0.45 + p * 0.55)); } catch (e) { console.error(e); $('#load span').textContent = 'The new state could not be loaded on this device.'; loading = null; return; }
     loading = null; $('#load').hidden = true; listOptions();
   }
   state.version = id; document.body.dataset.version = id; state.removed = new Set(s.removed); H = s.house; rebuild(); rooms(); $('#wall').textContent = '';
   for (const k of Object.keys(states)) $('#v-' + k).setAttribute('aria-selected', k === id);
-  if (s.rich) { const [x, y] = nav.push(me.x, me.y, me.z), g = nav.ground(x, y, me.z + 0.1); me = { x, y, z: Number.isFinite(g.z) ? g.z : me.z }; rich.enter(roomAt(H, me.x, me.y, me.z + 0.3) ?? H.rooms[0]); rich.setEvening(rich.evening); }
+  if (s.rich) { const [x, y] = nav.push(me.x, me.y, me.z), g = nav.ground(x, y, me.z + 0.1); me = { x, y, z: Number.isFinite(g.z) ? g.z : me.z }; rich.enter(me); }
   dirty = true;
 }
 // A list of ideas to switch on and off while walking around.
@@ -100,7 +101,7 @@ function listOptions() {
   }));
 }
 $('#opts').onclick = () => { const open = $('#optlist').hidden; $('#optlist').hidden = !open; $('#opts').setAttribute('aria-expanded', open); };
-for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { rich?.setEvening(b.dataset.light === 'evening'); document.querySelectorAll('[data-light]').forEach((c) => c.setAttribute('aria-pressed', c === b)); dirty = true; };
+for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { rich?.setEvening(b.dataset.light === 'evening', me); document.querySelectorAll('[data-light]').forEach((c) => c.setAttribute('aria-pressed', c === b)); dirty = true; };
 $('#fix').onclick = () => { state.fixtures = !state.fixtures; $('#fix').setAttribute('aria-pressed', state.fixtures); rebuild(); };
 
 const spots = { P1: [2.6, 8.45], P2: [5.3, 10.1], P3: [6.5, 10.1], P4: [5.9, 11.3], P5: [4.3, 5.4], P6: [6.1, 4.6], P7: [4.4, 1.6], P8: [1.2, 5.2], P9: [1.1, 2], N1: [4.3, 5.2], N2: [6.2, 4.75], N3: [5.6, 2], N4: [1.6, 5.3], N5: [1.6, 2], K1: [4.3, 6.4], K2: [1.8, 6] };
@@ -114,7 +115,7 @@ for (const [l, n] of [['P', 'Ground floor'], ['N', 'Upper floor'], ['K', 'Baseme
 }
 }
 rooms();
-function go(id) { const r = H.rooms.find((q) => q.id === id), [x, y] = r.spot ?? spots[id]; me = { x, y, z: r.floor }; shownZ = me.z; pitch = 0; setMode('walk'); }
+function go(id) { const r = H.rooms.find((q) => q.id === id), [x, y] = r.spot ?? spots[id]; me = { x, y, z: r.floor }; shownZ = me.z; pitch = 0; if (isNew()) rich?.enter(me); setMode('walk'); }
 sel.onchange = () => { go(sel.value); sel.blur(); };
 
 const keys = new Set(), stick = { x: 0, y: 0 };
@@ -186,15 +187,16 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   if (state.mode === 'walk') {
     step(dt);
-    if (tick++ % 12 === 0) { const r = roomAt(H, me.x, me.y, me.z + 0.3); $('#where').textContent = !r ? '' : isNew() ? r.name : `${r.id} ${r.name}`; if (isNew()) { if (r && rich.enter(r)) dirty = true; } else $('#wall').textContent = label(nameAt(0, 0)); if (r && document.activeElement !== sel) sel.value = r.id; }
+    if (tick++ % 12 === 0) { const r = roomAt(H, me.x, me.y, me.z + 0.3); $('#where').textContent = !r ? '' : isNew() ? r.name : `${r.id} ${r.name}`; if (!isNew()) $('#wall').textContent = label(nameAt(0, 0)); if (r && document.activeElement !== sel) sel.value = r.id; }
   } else orbit.update();
   if (isNew() && rich.step(dt, me, state.mode === 'walk')) dirty = true;
-  // Draw only when something moved, which spares the battery; drop resolution if the device cannot keep up.
+  // Draw only when something moved, which spares the battery. If the device cannot keep up, the picture is a little less sharp while it moves.
   if (dirty) {
-    if (busy) { slow += t - prev; if (++count === 40) { if (slow / count > 28 && ratio > 1) { ratio = Math.max(1, ratio - 0.35); renderer.setPixelRatio(ratio); } slow = count = 0; } }
-    dirty = false; busy = true; prev = t;
+    if (busy) { slow += t - prev; if (++count === 40) { if (slow / count > 28 && ratio > 1) ratio = Math.max(1, ratio - 0.35); slow = count = 0; } }
+    if (busy && renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+    dirty = false; busy = true; prev = t; still = 0;
     renderer.render(isNew() ? rich.scene : scene, state.mode === 'top' ? topCam : walkCam);
-  } else { busy = false; slow = count = 0; }
+  } else { busy = false; slow = count = 0; if (++still === 8 && renderer.getPixelRatio() !== full) { renderer.setPixelRatio(full); dirty = true; } } // as sharp as can be when standing still
   requestAnimationFrame(frame);
 }
 setMode('walk'); requestAnimationFrame(frame); show('next');

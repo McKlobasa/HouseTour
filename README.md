@@ -17,6 +17,7 @@ Everything sits in `data/new/`. Edit a file, then run `npm run new`. It takes se
 | Which finish a room gets | `materials.js`, `rooms` at the bottom |
 | Sun, sky, lamp strength and warmth | `lights.js` |
 | Ideas to switch on and off in the tour (button "Options") | `items.js`: the list `options`, and `option: '<id>'` on each piece |
+| Basement: washer, dryer, heating, racks | `items.js`: pieces with `floor: 'K'` |
 | Height of the kitchen worktop, with everything in and on it | `items.js`: `TOP` |
 | LED strips, wall lamps, picture lights | `items.js`: `washes(…)`, `sconce(…)`, `pictureLight(…)` |
 | Walls, openings, doors, stairs | `plan.js` (written as changes to the existing house) |
@@ -33,6 +34,12 @@ If only names, doors or things you bump into change, the light is reused and the
 
 `node tools/import-stl.mjs design.stl` cuts the furniture out of the SketchUp file again (`models.json`). `tools/make_textures.py` draws the pictures in `textures/`.
 
+## How it stays smooth
+
+- While loading, every surface is drawn once unseen (`ready` in `src/newstate.js`), so nothing freezes when you first look at it.
+- Brightness and reflections are a mix of the rooms around you, by how near they are (`src/surroundings.js`).
+- If a device is too slow, the picture is a little less sharp while moving and fully sharp again when you stop.
+
 ## Existing house
 
 `data/current/` is locked: `npm test` fails if it changes. `npm test` also walks through every door and stair in both versions.
@@ -42,5 +49,5 @@ Setup: `npm install`, then `npm run build`. The light calculation needs a C++ co
 
 ## Deploy
 
-Every push to `main` builds and deploys the site on Cloudflare Workers (`wrangler.jsonc`). Cloudflare runs `npm run build`, which puts the page into `public/`.
+Every push to `main` builds and deploys the site on Cloudflare Workers (`wrangler.jsonc`). Cloudflare runs `npm run build`, which puts a small page into `public/` and its pictures, shapes and light next to it in `public/data/`. Browsers keep those files, so the next visit loads faster.
 It does not calculate the light. After changing the new state, run `npm run new` first and commit `data/new/built/` too.

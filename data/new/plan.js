@@ -80,7 +80,9 @@ export function applyPlan(current, p = plan) {
     const o = old.get(n.id), r = { ...o, ...n }, own = n.poly && { floorPoly: n.poly, ceilPoly: n.poly };
     return { ...r, ...own, floor: p.floors[n.level] ?? o.floor, ceil: p.ceilings[n.level] ?? o.ceil };
   });
-  H.paint = p.paint; H.fixtures = H.fixtures.filter((f) => f.room === 'K2');
+  H.paint = p.paint; H.fixtures = []; // the old tank in the basement goes
+  // ledge and the smooth slope above it, as measured in the laser scan
+  const cellar = { polica: { z0: -1.30, z1: -1.155 }, C1: { z0: -0.35 }, C2: { z0: -0.53 }, C3: { z0: -0.71 } }; H.stairs = H.stairs.map((s) => ({ ...s, ...cellar[s.id] }));
   // Closed stairs: cherry treads, a riser in the wall colour under each, and a wall that carries the upper flight.
   const st = H.stairs.filter((s) => s.mat === 'wood').map((s) => ({ ...s, mat: 'cherry' })), extra = [];
   const x = (s) => s.poly.map((q) => q[0]), y = (s) => s.poly.map((q) => q[1]), riser = (id, x0, x1, y0, y1, z0, z1) => extra.push({ id, mat: 'paint', poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], z0, z1 });

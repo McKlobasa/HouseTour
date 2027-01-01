@@ -1,5 +1,5 @@
 // Everything that stands, hangs or is built into the new house. One entry per piece, so each can be moved, swapped, recoloured or removed.
-//   floor: 'P' ground or 'N' upper (heights are measured from that floor)   move: [dx, dy, dz] shifts a piece   hidden: true takes it out
+//   floor: 'P' ground, 'N' upper or 'K' basement (heights are measured from that floor)   move: [dx, dy, dz] shifts a piece   hidden: true takes it out
 //   model: a piece from models.json, at [x, y, height], turn in degrees     swap: { olive: 'rust' } changes a finish of one piece
 //   build: boxes and simple shapes in house metres     solid: false lets you walk through it
 // After a change: npm run new
@@ -120,6 +120,22 @@ const sconce = (id, floor, x, y, to, z = 1.72) => { const s = to[1] === '+' ? 1 
 /** Brass picture light along a wall in x; y: wall, side: where the room is */
 const pictureLight = (id, x0, x1, y, z, side) => { const Y = y + side * 0.13, m = (x0 + x1) / 2; return { id, name: 'Picture light', floor: 'P', solid: false, build: [bar('brass', [x0, Y, z], [x1, Y, z], 0.022, 0.022), bar('strip', [x0 + 0.01, Y - side * 0.004, z - 0.0125], [x1 - 0.01, Y - side * 0.004, z - 0.0125], 0.012, 0.003), ...[-0.12, 0.12].map((d) => bar('brass', [m + d, y, z + 0.03], [m + d, Y, z + 0.005], 0.009))], lights: [{ a: [x0, Y, z - 0.016], b: [x1, Y, z - 0.016], to: side > 0 ? -1 : 1, power: 2.2 }] }; };
 const nightstand = (n, x) => ({ id: `nightstand-${n}`, name: 'Nightstand', floor: 'N', model: 'nightstand', at: [x, 0.262, 0], build: [cyl('black', x, 0.2, 0.655, 0.67, 0.055), cyl('black', x, 0.2, 0.67, 0.74, 0.008), ball('globe', x, 0.2, 0.80, 0.075)] });
+/** Washing machine or dryer, front towards y+. x, y: back left corner, z: what it stands on. */
+const laundryMachine = (x, y, z, dryer) => { const f = y + 0.6, c = x + 0.299, h = z + 0.43; return [
+  box('white', x, y, z + 0.012, x + 0.598, f, z + 0.848, { bevel: 0.008 }), ...[[0.06, 0.06], [0.54, 0.06], [0.06, 0.54], [0.54, 0.54]].map(([a, b]) => cyl('black', x + a, y + b, z, z + 0.014, 0.02)),
+  box('gap', x + 0.012, f - 0.001, z + 0.718, x + 0.586, f + 0.0006, z + 0.7205, { bevel: 0 }), box('screen', x + 0.36, f - 0.001, z + 0.755, x + 0.56, f + 0.002, z + 0.81, { bevel: 0 }),
+  plate('steel', x + 0.29, f, z + 0.782, disc(0.027, 28), [[-0.02, 0.94], [-0.018, 1], [0, 1]]), ...(dryer ? [] : [box('gap', x + 0.02, f - 0.001, z + 0.745, x + 0.2, f + 0.0006, z + 0.747, { bevel: 0 })]),
+  plate(dryer ? 'white' : 'nickel', c, f, h, disc(0.2), [[-0.026, 0.97], [-0.02, 1], [0, 1]]), plate('fireglass', c, f + 0.02, h, disc(0.15), [[-0.012, 0.96], [-0.006, 1], [0, 1]]), bar('steel', [c + 0.172, f + 0.03, h - 0.05], [c + 0.172, f + 0.03, h + 0.05], 0.014),
+  ...(dryer ? [0, 1, 2, 3].map((i) => box('gap', x + 0.05, f - 0.001, z + 0.06 + i * 0.016, x + 0.3, f + 0.0006, z + 0.067 + i * 0.016, { bevel: 0 })) : [box('gap', x + 0.44, f - 0.001, z + 0.05, x + 0.56, f + 0.0006, z + 0.052, { bevel: 0 })]),
+]; };
+/** Drying rack, 1.45 m long. x, y: middle. hang: [place along it, width, length, finish] of what hangs on it. */
+const dryingRack = (x, y, hang) => { const L = 0.725, W = 0.28, z = 0.96; return [
+  ...[-1, 1].flatMap((s) => [bar('white', [x - L, y + s * W, z], [x + L, y + s * W, z], 0.018), bar('white', [x + s * L, y - W, z], [x + s * L, y + W, z], 0.018), bar('white', [x + s * 0.6, y - 0.26, 0.01], [x + s * 0.6, y + 0.26, z - 0.01], 0.018), bar('white', [x + s * 0.57, y + 0.26, 0.01], [x + s * 0.57, y - 0.26, z - 0.01], 0.018), bar('white', [x - 0.6, y + s * 0.26, 0.012], [x + 0.6, y + s * 0.26, 0.012], 0.016)]),
+  ...Array.from({ length: 9 }, (_, i) => bar('white', [x - L, y - 0.224 + i * 0.056, z], [x + L, y - 0.224 + i * 0.056, z], 0.006)),
+  ...hang.flatMap(([p, w, l, m, row]) => { const Y = y - 0.224 + row * 0.056, a = x - L + p; return [box(m, a, Y - 0.011, z - l, a + w, Y - 0.005, z + 0.005, { grain: 'z', bevel: 0.002 }), box(m, a, Y + 0.005, z - l * 0.9, a + w, Y + 0.011, z + 0.005, { grain: 'z', bevel: 0.002 }), box(m, a, Y - 0.011, z + 0.003, a + w, Y + 0.011, z + 0.009, { bevel: 0.002 })]; }),
+]; };
+/** LED batten under the basement ceiling, along x */
+const batten = (x0, x1, y) => [box('white', x0, y - 0.03, 1.985, x1, y + 0.03, 2.018, { bevel: 0.003 }), box('strip', x0 + 0.02, y - 0.018, 1.979, x1 - 0.02, y + 0.018, 1.986, { bevel: 0 })];
 const spots = (id, floor, z, list) => ({ id, name: 'Ceiling spots', floor, solid: false, build: list.flatMap(([x, y]) => [cyl('black', x, y, z - 0.012, z, 0.05), cyl('bulb', x, y, z - 0.0145, z - 0.0125, 0.035)]) });
 const tvShape = [[0.0, 3.86], [0.0, 3.43], [3.38, 3.43], ...arc(3.38, 3.83, 0.4, -90, 0), [3.78, 3.9], [3.46, 3.894], [2.2731, 3.8782], [1.786, 3.858]];
 const wardrobe = [[4.62, 9.42], [3.2, 9.42], [3.2, 9.2], ...arc(3.45, 9.2, 0.25, 180, 270), ...arc(4.37, 9.2, 0.25, 270, 360)];
@@ -130,6 +146,7 @@ const wardrobe = [[4.62, 9.42], [3.2, 9.42], [3.2, 9.2], ...arc(3.45, 9.2, 0.25,
 export const options = [
   { id: 'nook', name: 'Breakfast nook', on: true, shadow: [1.1, 5.06, 2.6, 6.1, 0] },
   { id: 'cosy', name: 'Cushions and sheepskin', on: true },
+  { id: 'racks', name: 'Drying racks in the basement', on: true, floor: 'K', shadow: [0.1, 6.45, 3.4, 7.25, 0.006] },
   { id: 'appliances', name: 'Small kitchen appliances', on: true, shadow: [0, 4.04, 1.735, 4.425, TOP] },
 ];
 export const items = [
@@ -248,7 +265,25 @@ export const items = [
   { id: 'kid-desk', name: 'White desk', floor: 'N', build: [box('white', -0.05, 6.78, 0.72, 1.24, 7.385, 0.75), box('white', 1.21, 6.8, 0, 1.24, 7.385, 0.72), box('white', -0.05, 6.8, 0, -0.02, 7.385, 0.72)] },
   { id: 'kid-chair', name: 'Coral chair', floor: 'N', model: 'kidchair', at: [0.62, 6.62, 0], turn: 12 },
   { id: 'kid-wall', name: 'Burgundy wall panels', floor: 'N', solid: false, build: [box('burgundy', -0.08, 7.375, 0, 3.57, 7.41, 0.97, { bevel: 0 }), box('burgundy', -0.08, 4.7, 0, -0.04, 7.38, 0.97, { bevel: 0 })] },
-  spots('spots-basement', 'P', -0.14, [[4.3, 6.4], [1.8, 6]]),
+  // ---- basement: laundry by the stairs, heating and drying behind the small door. Heights are measured from the basement floor
+  { id: 'cellar-light-1', name: 'LED batten', floor: 'K', solid: false, build: batten(3.8, 4.8, 6.25) },
+  { id: 'cellar-light-2', name: 'LED batten', floor: 'K', solid: false, build: batten(0.9, 2.6, 5.7) },
+  { id: 'cellar-slope', name: 'Sloping ceiling under the stairs', floor: 'K', solid: false, build: [bar('paint', [4.9, 5.916, 1.99], [6.32, 5.916, 1.255], 0.98, 0.016)] },
+  { id: 'laundry-plinth', name: 'Solid base for the machines, 30 cm', floor: 'K', build: [box('cement', 3.66, 5.395, 0, 4.98, 6.01, 0.3, { bevel: 0.004 })] },
+  { id: 'washer', name: 'Washing machine', floor: 'K', build: laundryMachine(3.7, 5.415, 0.3) },
+  { id: 'dryer', name: 'Heat pump dryer', floor: 'K', build: laundryMachine(4.335, 5.415, 0.3, true) },
+  { id: 'laundry-things', name: 'Laundry basket and detergent', floor: 'K', solid: false, build: [cyl('linenwhite', 5.86, 6.12, 0.997, 1.2, 0.15, 0.18), cyl('white', 5.7, 5.55, 0.997, 1.2, 0.05), cyl('vase', 5.72, 5.69, 0.997, 1.17, 0.045), cyl('ceramic', 5.7, 5.83, 0.997, 1.13, 0.06)] },
+  // small lifting pump for the washer, dryer and dehumidifier drains, size of a Grundfos Sololift2 C-3
+  { id: 'lifting-pump', name: 'Lifting pump for waste water', floor: 'K', build: [box('white', 5.72, 5.58, 0, 5.88, 6.02, 0.34, { bevel: 0.012 }), bar('white', [5.8, 5.72, 0.33], [5.8, 5.72, 0.6], 0.032), bar('white', [5.8, 5.72, 0.585], [5.8, 5.4, 0.585], 0.032), bar('black', [5.8, 5.9, 0.33], [5.8, 5.9, 0.36], 0.05)] },
+  // Weishaupt Aeroblock WAB 14 (about 11 kW): the heat pump itself stands outside. Inside: 280 l hot water tank (648 x 1754 mm), 100 l buffer, controller
+  { id: 'heating-base', name: 'Level base for the tanks', floor: 'K', build: [box('cement', 0.05, 4.09, 0, 1.99, 4.85, 0.1, { bevel: 0.004 })] },
+  { id: 'water-tank', name: 'Hot water tank, 280 l', floor: 'K', build: [cyl('white', 0.45, 4.48, 0.115, 1.854, 0.324), cyl('black', 0.45, 4.48, 0.1, 0.116, 0.29), cyl('steel', 0.45, 4.48, 1.853, 1.862, 0.09), ...[0.3, 0.6].map((x) => bar('brass', [x, 4.25, 1.85], [x, 4.25, 2.015], 0.028)), box('screen', 0.41, 4.8, 1.3, 0.49, 4.806, 1.38, { bevel: 0 })] },
+  { id: 'buffer-tank', name: 'Heating buffer tank, 100 l', floor: 'K', build: [cyl('white', 1.13, 4.42, 0.115, 1.05, 0.255), cyl('black', 1.13, 4.42, 0.1, 0.116, 0.22), ...[1.03, 1.23].map((x) => bar('brass', [x, 4.26, 1.045], [x, 4.26, 1.25], 0.028))] },
+  { id: 'heat-controller', name: 'Weishaupt heat pump controller', floor: 'K', solid: false, build: [box('white', 0.9, 4.09, 1.25, 1.35, 4.251, 1.8, { bevel: 0.008 }), box('screen', 1.03, 4.25, 1.55, 1.22, 4.253, 1.68, { bevel: 0 }), ...[0.98, 1.27].map((x) => bar('brass', [x, 4.16, 1.79], [x, 4.16, 2.015], 0.028))] },
+  { id: 'heat-pumps', name: 'Heating pump group', floor: 'K', solid: false, build: [box('black', 1.55, 4.1, 1.15, 1.8, 4.3, 1.55, { bevel: 0.012 }), ...[1.61, 1.74].map((x) => bar('brass', [x, 4.19, 1.54], [x, 4.19, 2.015], 0.028)), cyl('burgundy', 1.68, 4.35, 0.14, 0.62, 0.19), cyl('black', 1.68, 4.35, 0.1, 0.145, 0.13)] },
+  { id: 'dehumidifier', name: 'Dehumidifier', floor: 'K', build: [slab('white', rounded(0.1, 5.3, 0.35, 5.66, 0.04), 0.02, 0.6), ...[0, 1, 2, 3, 4, 5, 6].map((i) => box('gap', 0.349, 5.36, 0.16 + i * 0.03, 0.3512, 5.6, 0.172 + i * 0.03, { bevel: 0 })), box('screen', 0.16, 5.38, 0.599, 0.28, 5.58, 0.602, { bevel: 0 }), ...[5.36, 5.6].map((y) => bar('black', [0.13, y, 0.012], [0.32, y, 0.012], 0.024))] },
+  { id: 'rack-1', option: 'racks', name: 'Drying rack', floor: 'K', build: dryingRack(0.95, 6.9, [[0.1, 0.45, 0.62, 'linenwhite', 0], [0.7, 0.5, 0.7, 'olive', 0], [0.2, 0.4, 0.5, 'rugblue', 4], [0.75, 0.45, 0.66, 'linenwhite', 6]]) },
+  { id: 'rack-2', option: 'racks', name: 'Drying rack', floor: 'K', build: dryingRack(2.55, 6.9, [[0.12, 0.5, 0.68, 'rust', 1], [0.8, 0.35, 0.45, 'linenwhite', 1], [0.3, 0.5, 0.6, 'linenwhite', 5]]) },
   // ---- outside
   { id: 'terrace', name: 'Wooden terrace', floor: 'P', build: [box('deck', 7.79, -0.32, -0.22, 11.8, 3.9, -0.03, { bevel: 0, grain: 'y' })] },
   { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 3.9, -0.23, 11.8, 9.6, -0.06, { bevel: 0 }), box('pavers', -0.36, 7.72, -0.23, 1.52, 9.72, -0.06, { bevel: 0 })] },
