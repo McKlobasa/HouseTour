@@ -2,7 +2,7 @@ import { build } from 'esbuild'; import fs from 'node:fs'; import { createHash }
 const r = await build({ entryPoints: ['src/main.js'], bundle: true, minify: true, format: 'iife', write: false, loader: { '.json': 'json' } });
 fs.mkdirSync('dist', { recursive: true });
 // pictures, shapes and light of the new state travel inside the page, so it still opens with a double-click
-const T = 'data/new/textures/', N = 'data/new/built/', used = new Set(['view', 'grass']);
+const T = 'data/new/textures/', N = 'data/new/built/', used = new Set(['view', 'grass', 'outside']);
 for (const m of Object.values(materials)) { if (m.map) used.add(m.map); const n = m.relief ?? (m.bump && m.map ? m.map + '_n' : null); if (n && fs.existsSync(`${T}${n}.webp`)) used.add(n); }
 const files = [['d-geometry', N + 'geometry.bin.gz'], ['d-day', N + 'light-day.webp'], ['d-evening', N + 'light-evening.webp'], ...[...used].map((t) => ['t-' + t, `${T}${t}.webp`])];
 const page = (blobs) => fs.readFileSync('src/page.html', 'utf8').replace('<!--DATA-->', () => blobs.join('\n')).replace('/*BUNDLE*/', () => r.outputFiles[0].text.replaceAll('</script', '<\\/script'));

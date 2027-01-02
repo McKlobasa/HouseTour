@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { materials } from '../data/new/materials.js';
 import { lights } from '../data/new/lights.js';
-import { buildSolids, pointInPoly, roomAt } from './house.js'; import { makeSurroundings } from './surroundings.js'; import { makeFire } from './fire.js';
+import { buildSolids, pointInPoly, roomAt } from './house.js'; import { makeSurroundings } from './surroundings.js'; import { makeFire } from './fire.js'; import { makeOutside } from './outside.js';
 import { makeDoors, toggle, swing, closed, makeRoom } from './doors.js';
 
 // Film-like picture: soft highlights as in AgX, with the colour and contrast an eye would see in the room.
@@ -25,17 +25,18 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
 
   // ---- pictures, uploaded as they arrive
   const max = renderer.capabilities.getMaxAnisotropy(), small = touch && Math.min(screen.width, screen.height) < 700;
-  const picture = async (id, srgb, repeat = true) => {
-    const bmp = await createImageBitmap(new Blob([await bytes(id)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const picture = async (id, srgb, repeat = true, half = false) => {
+    let bmp = await createImageBitmap(new Blob([await bytes(id)], { type: 'image/webp' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    if (half) { const b = await createImageBitmap(bmp, { resizeWidth: bmp.width / 2, resizeHeight: bmp.height / 2, resizeQuality: 'high', colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); bmp.close(); bmp = b; } // phones: a quarter of the memory
     const t = new THREE.Texture(bmp); t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.y = -1; t.anisotropy = Math.min(max, small ? 4 : 8); } else { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
     t.needsUpdate = true; return t;
   };
   const wanted = new Map(); for (const m of Object.values(materials)) { if (m.map) wanted.set(m.map, true); const r = m.relief ?? (m.bump && m.map ? m.map + '_n' : null); if (r) wanted.set(r, false); }
-  const day0 = picture('d-day', false, false), eve0 = picture('d-evening', false, false), view0 = picture('t-view', true);
-  const tex = new Map(); let k = 0; const total = wanted.size + 3;
+  const day0 = picture('d-day', false, false), eve0 = picture('d-evening', false, false), view0 = picture('t-view', true), sheet0 = picture('t-outside', true, true, small);
+  const tex = new Map(); let k = 0; const total = wanted.size + 4;
   await Promise.all([...wanted].map(async ([id, srgb]) => { if (document.getElementById('t-' + id)) tex.set(id, await picture('t-' + id, srgb)); progress(0.2 + (0.7 * ++k) / total); }));
-  let view; [U.uDayMap.value, U.uEveMap.value, view] = await Promise.all([day0, eve0, view0]); view.repeat.y = 1; view.wrapT = THREE.ClampToEdgeWrapping; view.anisotropy = 1;
+  let view, sheet; [U.uDayMap.value, U.uEveMap.value, view, sheet] = await Promise.all([day0, eve0, view0, sheet0]); view.repeat.y = 1; view.wrapT = THREE.ClampToEdgeWrapping; view.anisotropy = 1;
 
   // ---- materials
   const cache = new Map();
@@ -142,13 +143,9 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   });
 
   // ---- outside
-  const sky = new THREE.MeshBasicMaterial({ map: view, side: THREE.BackSide, depthWrite: false, fog: false }), dome = new THREE.Mesh(new THREE.CylinderGeometry(90, 90, 100, 48, 1, true), sky); dome.position.set(4, 23, -5); dome.frustumCulled = false; dome.userData = { level: 'sky' }; view.repeat.set(2, -1); view.offset.y = 1; scene.add(dome);
-  const cap = new THREE.Mesh(new THREE.CircleGeometry(90, 32), new THREE.MeshBasicMaterial({ color: '#5e94cf', side: THREE.DoubleSide })); cap.rotation.x = Math.PI / 2; cap.position.set(4, 72.9, -5); scene.add(cap);
-  const gs = new THREE.Shape([[-60, -60], [70, -60], [70, 70], [-60, 70]].map((p) => new THREE.Vector2(...p))); gs.holes.push(new THREE.Path([[-0.15, -0.15], [7.65, -0.15], [7.55, 7.55], [7.15, 7.55], [7.02, 12.95], [4.55, 12.95], [4.55, 9.55], [1.68, 9.55], [1.68, 7.55], [-0.2, 7.55]].map((p) => new THREE.Vector2(...p))));
-  const lawnMat = new THREE.MeshLambertMaterial({ map: await picture('t-grass', true) }); lawnMat.map.repeat.set(0.42, -0.42); const lawn = new THREE.Mesh(new THREE.ShapeGeometry(gs), lawnMat); lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.24; lawn.receiveShadow = true; lawn.userData = { level: 'lawn' }; scene.add(lawn);
+  const outside = makeOutside({ scene, U, view, sheet, grass: await picture('t-grass', true), pavers: tex.get('pavers') });
   const sun = new THREE.DirectionalLight('#fff', 0), D = lights.day.sun, dir = new THREE.Vector3(D.from[0], D.from[2], -D.from[1]).normalize();
   sun.target.position.set(4, 1.5, -5); sun.position.copy(sun.target.position).addScaledVector(dir, 24); sun.color.setRGB(...D.color); sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -9.5, right: 9.5, top: 8.5, bottom: -8.5, near: 4, far: 48 }); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.012; sun.shadow.radius = 2.2; scene.add(sun, sun.target);
-  lawnMat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uOut, uEve;').replace('#include <map_fragment>', 'vec4 g1 = texture2D(map, vMapUv), g2 = texture2D(map, vMapUv.yx * .37 + .3), g3 = texture2D(map, vMapUv * .061); diffuseColor.rgb *= mix(g1.rgb, g2.rgb, .5) * (.55 + 5. * g3.g) * .78;').replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\nirradiance = mix(vec3(4.6, 5., 5.4), vec3(.08, .1, .16), uEve);').replace('#include <opaque_fragment>', 'outgoingLight *= uOut;\n#include <opaque_fragment>'); };
 
   // ---- brightness and reflections follow the spot where you stand
   let evening = 0, exposure = 0, mid = 0.3, mirrorsReady = false;
@@ -158,7 +155,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   const tune = () => {
     const e = evening; renderer.toneMappingExposure = exposure; U.uEve.value = e; U.uOut.value = (e ? 1.1 : 1.15) / exposure * (e ? 1.6 : 1);
     frosted.color.set(e ? '#6f6557' : '#e9efee').multiplyScalar((e ? 0.5 : 0.95) / exposure); U.uMid.value = mid * 0.9; filler.material.color.set('#d1cdc5').multiplyScalar(U.uMid.value / Math.PI); for (const m of cache.values()) if (m.userData.glow) m.emissiveIntensity = m.userData.glow[e] / exposure;
-    sky.color.setRGB(...(e ? [0.10, 0.12, 0.2] : [1.25, 1.25, 1.22])).multiplyScalar(1 / exposure); cap.material.color.set('#5e94cf').multiplyScalar((e ? 0.12 : 1.2) / exposure);
+    outside.light(e, exposure);
     sun.intensity = e ? 0 : D.power * 0.42; /* a camera would burn out at full sun; the stored light keeps the full amount */ for (const m of shades) m.material.map = m.userData.maps[e]; halo.opacity = e ? 0.34 : 0; gm.opacity = e ? 0.12 : 0.07; for (const f of fires) f.evening(e);
   };
   /** takes over the brightness of the rooms around you, each by its share; true while it changes */
@@ -170,7 +167,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   const OVERALL = new Map([['P7', 1]]), tune0 = () => { U.uEve.value = evening; sun.intensity = evening ? 0 : D.power * 0.42; };
   const api = {
     /** seen from above, the cracks need no filling */
-    fromAbove(v) { filler.visible = !v; },
+    fromAbove(v) { filler.visible = !v; outside.fromAbove(v); },
     scene, world, info, mirrors, doors, get evening() { return evening; }, sun,
     options,
     /** is this piece switched off? */

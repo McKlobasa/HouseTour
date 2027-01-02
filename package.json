@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "glb": "node tools/export-glb.mjs",
+    "outside": "node tools/outside.mjs",
     "test": "node tools/check.mjs",
     "new": "node tools/new/build.mjs && node tools/build.mjs",
     "new:draft": "node tools/new/build.mjs --draft && node tools/build.mjs"

@@ -152,7 +152,7 @@ const ray = new THREE.Raycaster();
 /** tap or click in the new state: a door opens or closes. True for a door. */
 function tapDoor(e) {
   const r = cv.getBoundingClientRect(), locked = document.pointerLockElement === cv; ray.setFromCamera(new THREE.Vector2(locked ? 0 : ((e.clientX - r.left) / r.width) * 2 - 1, locked ? 0 : -((e.clientY - r.top) / r.height) * 2 + 1), state.mode === 'top' ? topCam : walkCam);
-  const hit = ray.intersectObjects(rich.world.children.filter((o) => o.visible && o.userData.kind !== 'halo' && o.userData.kind !== 'shade'), true).find((h) => h.object.userData.names || h.object.isReflector);
+  const hit = ray.intersectObjects(rich.world.children.filter((o) => o.visible && o.userData.kind !== 'halo' && o.userData.kind !== 'shade'), true).find((h) => h.object.userData.names || h.object.isReflector || rich.doorOf(h)); // the glass in the front door counts too
   const door = state.mode === 'walk' && rich.doorOf(hit); return !!door && rich.toggle(door, me);
 }
 function nameAt(x, y) {
