@@ -22,10 +22,10 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Basement: washer, dryer, heating, racks | `items.js`: pieces with `floor: 'K'` |
 | Entrance hall, three designs (pick one in the settings panel) | `items.js`: `hallCalm`, `hallSlim`, `hallOpen`; gap for shoes: `SHOES` |
 | Shelves behind the sofa: heights, books, decor | `items.js`: `SHELVES`, `sofa-shelves`, `sofa-shelf-things` |
-| Paintings at the entrance and behind the sofa (pick them in the settings panel) | `items.js`: list `art`, and `places` for what hangs there first; pictures in `textures/` |
+| Paintings at the entrance (pick one in the settings panel), and the one behind the sofa | `items.js`: list `art`, and `places` for what hangs there first; `sofaPainting`; pictures in `textures/` |
 | Paintings by the table and above the piano | `items.js`: `pictures`, `picture-piano` |
 | Framed prints on the stairs | `textures/print1.webp` to `print3.webp` (3 : 4) are stand-ins; positions: `stairPrints` in `items.js` |
-| Ideas with a switch of their own, all on at first | `items.js`: list `ideas`; the switches themselves are in `options` |
+| Child's room, blinds, bookshelf upstairs, laundry shelf | `items.js`: list `extras` |
 | One wall in its own colour (olive behind the sofa) | `plan.js`: `paint`; the colour itself in `materials.js`, `olivepaint` |
 | Fire in the wood stove | `items.js`: piece `fire` (`lights` is its glow on the room); the moving flames are in `src/fire.js` |
 | Window frames: colour | `materials.js`: `parts.frame` and `pvc`. The edges around a window follow the wall around it by themselves |
@@ -35,7 +35,7 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Dishwasher, waste bins, wall sockets | `items.js`: `dishwasher`, `waste-bins`, `kitchen-sockets` |
 | Towel hooks, bathroom and WC cabinets | `items.js`: `wallHook`, `bath-store`, `wc-store` |
 | Lamps on the basement stairs | `items.js`: `lamp-cellar-stairs`, `cellar-stair-light` |
-| Oven: under the hob or raised (pick one in the settings panel) | `items.js`: `ovenByFridge`, `ovenByStove`; height of the raised oven: `ovenTower`. `unless: '<id>'` hides a piece while that idea is on |
+| Raised oven beside the fridge | `items.js`: `ovenByFridge`; its height: `ovenTower` |
 | Height of the kitchen worktop, with everything in and on it | `items.js`: `TOP` |
 | LED strips, wall lamps, picture lights | `items.js`: `washes(…)`, `sconce(…)`, `pictureLight(…)` |
 | Walls, openings, doors, stairs | `plan.js` (written as changes to the existing house) |
