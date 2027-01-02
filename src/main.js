@@ -79,6 +79,8 @@ for (const [id, s] of Object.entries(states)) {
   b.id = 'v-' + id; b.onclick = () => show(id);
   $('#versions').append(b);
 }
+// How to move, only on the first visit and only for a moment.
+function hint() { try { if (localStorage.getItem('house-hint')) return; localStorage.setItem('house-hint', '1'); } catch { /* no storage: show it each time */ } if (menuOpen()) return; $('#hint').hidden = false; setTimeout(() => { $('#hint').hidden = true; }, 7000); }
 // Same spot and same view in the other version, so the two are easy to compare.
 async function show(id) {
   const s = states[id]; if (loading) return;
@@ -86,25 +88,39 @@ async function show(id) {
     const bar = (p) => { $('#load i').style.width = `${Math.round(p * 100)}%`; };
     loading = id; $('#load').hidden = false; await new Promise((r) => setTimeout(r, 30));
     try { rich = await loadNew(renderer, s.house, touch, (p) => bar(p * 0.45)); await rich.ready(walkCam, me, () => renderer.render(scene, walkCam), (p) => bar(0.45 + p * 0.55)); } catch (e) { console.error(e); $('#load span').textContent = 'The new state could not be loaded on this device.'; loading = null; return; }
-    loading = null; $('#load').hidden = true; listOptions();
+    loading = null; $('#load').hidden = true; listOptions(); hint();
   }
   state.version = id; document.body.dataset.version = id; state.removed = new Set(s.removed); H = s.house; rebuild(); rooms(); $('#wall').textContent = '';
   for (const k of Object.keys(states)) $('#v-' + k).setAttribute('aria-selected', k === id);
   if (s.rich) { const [x, y] = nav.push(me.x, me.y, me.z), g = nav.ground(x, y, me.z + 0.1); me = { x, y, z: Number.isFinite(g.z) ? g.z : me.z }; rich.enter(me); }
   dirty = true;
 }
-// A list of ideas to switch on and off while walking around.
+// The options, sorted by the part of the house they belong to. One of several: a pull-down list. On or off: a switch.
+const PART = { P1: 'Entrance hall', P8: 'Kitchen', P7: 'Living room', P5: 'Stairs and basement' }, partOf = (r) => r && (PART[r.id] ?? { N: 'Upper floor', K: 'Stairs and basement' }[r.level]);
+const ORDER = ['Entrance hall', 'Living room', 'Kitchen', 'Stairs and basement', 'Upper floor'];
 function listOptions() {
-  const list = $('#optlist'); let group; $('#opts').hidden = !rich.options.length; list.replaceChildren();
-  for (const o of rich.options) {
-    const title = o.group ?? o.head; if (title !== group) { group = title; if (group) { const h = document.createElement('b'); h.textContent = group; list.append(h); } }
-    const l = document.createElement('label'), c = document.createElement('input'); c.type = o.group ? 'radio' : 'checkbox'; if (o.group) c.name = o.group; c.checked = o.on; c.dataset.option = o.id;
-    c.onchange = () => { rich.setOption(o.id, c.checked); rebuild(); rich.refresh(); const [x, y] = nav.push(me.x, me.y, me.z); me = { ...me, x, y }; dirty = true; }; l.append(c, o.name); list.append(l);
+  const list = $('#optlist'), change = (id, on) => { rich.setOption(id, on); rebuild(); rich.refresh(); const [x, y] = nav.push(me.x, me.y, me.z); me = { ...me, x, y }; dirty = true; }, el = (tag, o = {}) => Object.assign(document.createElement(tag), o);
+  list.replaceChildren();
+  for (const place of new Set(rich.options.map((o) => o.place))) {
+    const part = el('details', { name: 'part' }), body = el('div'), done = new Set(); part.dataset.place = place; part.append(el('summary', { textContent: place }), body); list.append(part);
+    for (const o of rich.options.filter((q) => q.place === place)) {
+      if (done.has(o.group)) continue;
+      const row = el('label', { className: 'row' }); body.append(row); row.append(el('span', { textContent: o.label ?? o.name }));
+      if (o.group) { done.add(o.group); const all = rich.options.filter((q) => q.group === o.group), pick = el('select'); for (const q of all) pick.append(new Option(q.name, q.id, false, q.on)); pick.onchange = () => { change(pick.value, true); pick.blur(); }; row.append(pick); }
+      else { const c = el('input', { type: 'checkbox', checked: o.on }); c.dataset.option = o.id; c.onchange = () => change(o.id, c.checked); row.append(c); }
+    }
   }
 }
-$('#opts').onclick = () => { const open = $('#optlist').hidden; $('#optlist').hidden = !open; $('#opts').setAttribute('aria-expanded', open); };
+const sheet = matchMedia('(max-width: 600px)');
+function openMenu(open) {
+  if (open) { document.exitPointerLock?.(); $('#hint').hidden = true; const room = roomAt(H, me.x, me.y, me.z + 0.3), here = partOf(room); if (room) sel.value = room.id; const all = [...document.querySelectorAll('#optlist details')].sort((a, b) => (b.dataset.place === here) - (a.dataset.place === here) || ORDER.indexOf(a.dataset.place) - ORDER.indexOf(b.dataset.place)); $('#optlist').append(...all); for (const d of all) d.open = d.dataset.place === here; $('#panel').scrollTop = 0; } // where you stand comes first
+  $('#panel').hidden = !open; $('#menu').setAttribute('aria-expanded', open); document.body.toggleAttribute('data-menu', open);
+}
+const menuOpen = () => !$('#panel').hidden;
+$('#menu').onclick = () => openMenu(!menuOpen());
+document.addEventListener('pointerlockchange', () => document.body.toggleAttribute('data-lock', document.pointerLockElement === cv));
 for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => { rich?.setEvening(b.dataset.light === 'evening', me); document.querySelectorAll('[data-light]').forEach((c) => c.setAttribute('aria-pressed', c === b)); dirty = true; };
-$('#fix').onclick = () => { state.fixtures = !state.fixtures; $('#fix').setAttribute('aria-pressed', state.fixtures); rebuild(); };
+$('#fix').onchange = () => { state.fixtures = $('#fix').checked; rebuild(); };
 
 const spots = { P1: [2.6, 8.45], P2: [5.3, 10.1], P3: [6.5, 10.1], P4: [5.9, 11.3], P5: [4.3, 5.4], P6: [6.1, 4.6], P7: [4.4, 1.6], P8: [1.2, 5.2], P9: [1.1, 2], N1: [4.3, 5.2], N2: [6.2, 4.75], N3: [5.6, 2], N4: [1.6, 5.3], N5: [1.6, 2], K1: [4.3, 6.4], K2: [1.8, 6] };
 const sel = $('#room');
@@ -118,10 +134,10 @@ for (const [l, n] of [['P', 'Ground floor'], ['N', 'Upper floor'], ['K', 'Baseme
 }
 rooms();
 function go(id) { const r = H.rooms.find((q) => q.id === id), [x, y] = r.spot ?? spots[id]; me = { x, y, z: r.floor }; shownZ = me.z; pitch = 0; if (isNew()) rich?.enter(me); setMode('walk'); }
-sel.onchange = () => { go(sel.value); sel.blur(); };
+sel.onchange = () => { go(sel.value); sel.blur(); if (sheet.matches) openMenu(false); };
 
 const keys = new Set(), stick = { x: 0, y: 0 };
-addEventListener('keydown', (e) => { if (e.target.matches?.('select')) return; keys.add(e.code); if (/^(Arrow|Space)/.test(e.code) && !(e.code === 'Space' && e.target.matches?.('button,input'))) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && isNew() && rich && state.mode === 'walk') { const r = cv.getBoundingClientRect(); nameItem({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } if (e.code === 'KeyM') setMode(state.mode === 'walk' ? 'top' : 'walk'); });
+addEventListener('keydown', (e) => { if (e.target.matches?.('select')) return; keys.add(e.code); if (/^(Arrow|Space)/.test(e.code) && !(e.code === 'Space' && e.target.matches?.('button,input'))) e.preventDefault(); if (e.code === 'KeyE' && !e.repeat && isNew() && rich && state.mode === 'walk') { const r = cv.getBoundingClientRect(); tapDoor({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); } if (e.code === 'Escape' && menuOpen()) openMenu(false); if (e.code === 'KeyO' && !e.repeat) openMenu(!menuOpen()); if (e.code === 'KeyM') setMode(state.mode === 'walk' ? 'top' : 'walk'); });
 addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 let drag = null, moved = 0;
 const look = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * k)); };
@@ -132,11 +148,11 @@ addEventListener('pointermove', (e) => {
   if (drag?.id !== e.pointerId) return;
   moved += Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y); look(e.clientX - drag.x, e.clientY - drag.y, 0.005); drag.x = e.clientX; drag.y = e.clientY;
 });
-const ray = new THREE.Raycaster(); let named = 0;
-/** tap or click a piece in the new state to see what it is and what it is made of; a door also opens or closes. True for a door. */
-function nameItem(e) {
+const ray = new THREE.Raycaster();
+/** tap or click in the new state: a door opens or closes. True for a door. */
+function tapDoor(e) {
   const r = cv.getBoundingClientRect(), locked = document.pointerLockElement === cv; ray.setFromCamera(new THREE.Vector2(locked ? 0 : ((e.clientX - r.left) / r.width) * 2 - 1, locked ? 0 : -((e.clientY - r.top) / r.height) * 2 + 1), state.mode === 'top' ? topCam : walkCam);
-  const hit = ray.intersectObjects(rich.world.children.filter((o) => o.visible && o.userData.kind !== 'halo' && o.userData.kind !== 'shade'), true).find((h) => h.object.userData.names || h.object.isReflector); $('#wall').textContent = hit ? (hit.object.isReflector ? 'Mirror' : rich.nameOf(hit)) : ''; clearTimeout(named); named = setTimeout(() => { if (isNew()) $('#wall').textContent = ''; }, 6000);
+  const hit = ray.intersectObjects(rich.world.children.filter((o) => o.visible && o.userData.kind !== 'halo' && o.userData.kind !== 'shade'), true).find((h) => h.object.userData.names || h.object.isReflector);
   const door = state.mode === 'walk' && rich.doorOf(hit); return !!door && rich.toggle(door, me);
 }
 function nameAt(x, y) {
@@ -149,14 +165,15 @@ addEventListener('pointercancel', (e) => { if (drag?.id === e.pointerId) drag = 
 addEventListener('pointerup', (e) => {
   if (drag?.id !== e.pointerId) return; // e.g. the thumb leaving the walking pad
   if (e.target === cv && moved < (e.pointerType === 'mouse' ? 5 : 12)) {
-    if (isNew() && nameItem(e)) { drag = null; return; }
+    if (menuOpen() && sheet.matches) { openMenu(false); drag = null; return; } // a tap on the house puts the sheet away
+    if (isNew() && tapDoor(e)) { drag = null; return; }
     if (state.mode === 'walk' && e.pointerType === 'mouse') { if (document.pointerLockElement === cv) document.exitPointerLock(); else cv.requestPointerLock?.()?.catch?.(() => {}); }
     else if (state.mode === 'top' && !isNew()) { const r = cv.getBoundingClientRect(); $('#wall').textContent = label(nameAt(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)); }
   }
   drag = null;
 });
 const pad = $('#pad'), knob = $('#pad i');
-const setStick = (e) => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; knob.style.transform = `translate(${stick.x * 34}px,${stick.y * 34}px)`; };
+const setStick = (e) => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; knob.style.transform = `translate(${stick.x * 27}px,${stick.y * 27}px)`; };
 pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); setStick(e); $('#hint').hidden = true; });
 pad.addEventListener('pointermove', (e) => { if (pad.hasPointerCapture(e.pointerId)) setStick(e); });
 for (const t of ['pointerup', 'pointercancel']) pad.addEventListener(t, () => { stick.x = stick.y = 0; knob.style.transform = ''; });
@@ -189,7 +206,7 @@ function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
   if (state.mode === 'walk') {
     step(dt);
-    if (tick++ % 12 === 0) { const r = roomAt(H, me.x, me.y, me.z + 0.3); $('#where').textContent = !r ? '' : isNew() ? r.name : `${r.id} ${r.name}`; if (!isNew()) $('#wall').textContent = label(nameAt(0, 0)); if (r && document.activeElement !== sel) sel.value = r.id; }
+    if (tick++ % 12 === 0) { const r = roomAt(H, me.x, me.y, me.z + 0.3); if (r && document.activeElement !== sel) sel.value = r.id; }
   } else orbit.update();
   if (isNew() && rich.step(dt, me, state.mode === 'walk')) dirty = true;
   // Draw only when something moved, which spares the battery. If the device cannot keep up, the picture is a little less sharp while it moves.

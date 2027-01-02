@@ -2,34 +2,46 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>House tour</title>
 <meta name="claude:search" content="A walkable 3D house tour. Walk through the rooms, stairs and basement of a house in first person, or switch to an overview from above, open one storey at a time and tap a wall to see its name. Works with keyboard and mouse or by touch.">
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden;font:15px/1.35 system-ui,sans-serif;color:#23221f;background:#cfe0ea}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;overflow:hidden;font:14px/1.35 system-ui,sans-serif;color:#23221f;background:#cfe0ea}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 html,body{height:100%;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-:root{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom))}
-.bar{position:fixed;top:var(--t);left:var(--l);right:var(--r);display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;pointer-events:none}.bar>*{pointer-events:auto}
-.seg{display:flex;background:#fffffff0;border-radius:8px;overflow:hidden}button,select{font:inherit;font-size:16px;color:inherit;border:0;background:#fffffff0;padding:9px 13px;border-radius:8px;min-height:44px;cursor:pointer;touch-action:manipulation}
-.seg button{border-radius:0}button[aria-selected=true]{background:#a8501a;color:#fff}button:disabled{color:#77736b;cursor:default}button[aria-pressed=true]{background:#2d4a3e;color:#fff}:focus-visible{outline:2px solid #c66a1e;outline-offset:-2px}
-#info{position:fixed;left:var(--l);bottom:var(--b);background:#fffffff0;padding:8px 13px;border-radius:8px}#where{font-weight:600}#wall:empty,#where:empty,#info:has(#wall:empty):has(#where:empty),body[data-mode=top] #info:has(#wall:empty){display:none}
-#hint{position:fixed;left:50%;bottom:var(--b);transform:translateX(-50%);background:#23221fe0;color:#fff;padding:9px 15px;border-radius:8px;max-width:min(560px,60vw);pointer-events:none}
-#dot{position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0006;pointer-events:none}
-body[data-mode=top] :is(#dot,#pad,#where,#hint){display:none!important}body[data-mode=walk] #levels{display:none}
-body:not([data-version=next]) :is(#light,#opts,#optlist),body[data-version=next] #fix{display:none!important}
-#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fffffff0;padding:14px 18px;border-radius:8px;text-align:center}#load b{display:block;height:4px;margin-top:9px;border-radius:2px;background:#ddd9cf;overflow:hidden}#load i{display:block;height:100%;width:0;background:#2d4a3e}
-#pad{display:none;position:fixed;left:calc(var(--l) + 8px);bottom:calc(var(--b) + 8px);width:128px;height:128px;border-radius:50%;background:#ffffff80;touch-action:none}#pad i{position:absolute;inset:38px;border-radius:50%;background:#2d4a3e;pointer-events:none}
-@media (pointer:coarse){#pad{display:block}.k{display:none}#info{left:auto;right:var(--r);max-width:calc(100vw - 190px)}#hint{bottom:calc(var(--b) + 150px);width:max-content;max-width:86vw}}
+:root{--l:max(12px,env(safe-area-inset-left));--r:max(12px,env(safe-area-inset-right));--t:max(12px,env(safe-area-inset-top));--b:max(14px,env(safe-area-inset-bottom));--row:36px;--green:#2d4a3e;--sheet:#fffffff5;--line:#23221f1c}
+button,select{font:inherit;color:inherit;border:0;background:none;border-radius:7px;min-height:var(--row);cursor:pointer;touch-action:manipulation}:focus-visible{outline:2px solid #c66a1e;outline-offset:-2px}
+/* the only control while walking: one button. Everything else waits in the panel */
+#menu{position:fixed;z-index:2;top:var(--t);right:var(--r);width:40px;height:40px;min-height:0;display:grid;place-items:center;border-radius:50%;background:#ffffffc4;padding:0}#menu:hover,#menu[aria-expanded=true]{background:#fff}#menu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}#menu[aria-expanded=true] .open,#menu[aria-expanded=false] .shut{display:none}
+#panel{position:fixed;z-index:1;top:calc(var(--t) + 48px);right:var(--r);width:320px;max-height:calc(100% - var(--t) - var(--b) - 48px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);border-radius:12px;padding:12px;box-shadow:0 6px 28px #0002;scrollbar-width:thin}
+.seg{display:flex;background:#23221f12;border-radius:8px;padding:2px;margin-bottom:8px}.seg button{flex:1;padding:0 8px;min-height:calc(var(--row) - 4px);border-radius:6px;white-space:nowrap}.seg :is([aria-pressed=true],[aria-selected=true]){background:var(--green);color:#fff}button:disabled{color:#77736b;cursor:default}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--row);cursor:pointer}.row>span{flex:1 1 auto}.row:has(select){cursor:default}.row:has(select)>span{flex:none}
+select{flex:0 1 auto;min-width:0;max-width:70%;padding:0 26px 0 10px;text-overflow:ellipsis;appearance:none;background:#23221f12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2323221f' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M3 4.8 6 7.8 9 4.8'/%3E%3C/svg%3E") no-repeat right 8px center/12px;min-height:calc(var(--row) - 6px)}
+input[type=checkbox]{appearance:none;flex:none;width:34px;height:20px;margin:0;border-radius:10px;background:#23221f40;position:relative;cursor:pointer;transition:background .15s}input[type=checkbox]::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}input[type=checkbox]:checked{background:var(--green)}input[type=checkbox]:checked::after{transform:translateX(14px)}
+details{border-top:1px solid var(--line)}#optlist{margin-top:8px}summary{display:flex;align-items:center;justify-content:space-between;min-height:calc(var(--row) + 4px);font-weight:600;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"";width:7px;height:7px;margin:0 5px 3px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg);margin-bottom:-3px}details>div{padding-bottom:8px}
+#levels{position:fixed;left:50%;bottom:var(--b);transform:translateX(-50%);background:var(--sheet);margin:0}#levels button{padding:0 14px}
+#wall{position:fixed;left:50%;top:var(--t);transform:translateX(-50%);background:var(--sheet);padding:8px 13px;border-radius:8px}#wall:empty{display:none}
+#hint{position:fixed;left:50%;bottom:var(--b);transform:translateX(-50%);background:#23221fc4;color:#fff;padding:8px 14px;border-radius:8px;width:max-content;max-width:86vw;text-align:center;pointer-events:none}
+/* the dot marks the middle only while the mouse steers the view */
+#dot{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0006;pointer-events:none}body[data-lock] #dot{display:block}
+body[data-mode=top] :is(#dot,#pad,#hint){display:none!important}body[data-mode=walk] :is(#levels,#wall){display:none}
+body:not([data-version=next]) :is(#light,#optlist),body[data-version=next] #fixrow{display:none!important}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--sheet);padding:14px 18px;border-radius:8px;text-align:center}#load b{display:block;height:4px;margin-top:9px;border-radius:2px;background:#ddd9cf;overflow:hidden}#load i{display:block;height:100%;width:0;background:var(--green)}
+#pad{display:none;position:fixed;left:calc(var(--l) + 8px);bottom:calc(var(--b) + 8px);width:100px;height:100px;border-radius:50%;background:#ffffff38;border:1.5px solid #ffffffa0;touch-action:none}#pad i{position:absolute;inset:29px;border-radius:50%;background:#ffffffd0;box-shadow:0 1px 5px #0004;pointer-events:none}
+@media (pointer:coarse){:root{--row:44px}body{font-size:15px}select{font-size:16px}#menu{width:44px;height:44px}#pad{display:block}.k{display:none}#hint{bottom:calc(var(--b) + 126px)}}
 @media (pointer:fine){.t{display:none}}
-@media (max-width:600px){#versions{flex:1 0 100%}#versions button{flex:1}#room{flex:1;min-width:0}body[data-mode=top] #levels{flex:1 0 100%;order:3}#levels button{flex:1;padding-inline:4px}#fix{order:4}body[data-mode=walk] #fix{display:none}}
-@media (max-height:480px){body[data-mode=walk] #fix{display:none}#pad{width:108px;height:108px}#pad i{inset:32px}#hint{bottom:var(--b)}}
-#room{min-width:9.5em}
-#opts[aria-expanded=true]{background:#2d4a3e;color:#fff}#optlist{flex:0 0 100%;max-width:330px;background:#fffffff0;border-radius:8px;padding:4px 0;max-height:45vh;overflow:auto}#optlist b{display:block;padding:10px 14px 2px}#optlist label{display:flex;align-items:center;gap:11px;min-height:44px;padding:6px 14px;cursor:pointer}#optlist input{width:20px;height:20px;margin:0;accent-color:#2d4a3e;flex:none}
-@media (pointer:fine) and (min-height:600px){#optlist{max-height:70vh}}
+/* upright phone: the panel is a sheet from below, so the house stays in view above it */
+@media (max-width:600px){#panel{top:auto;bottom:0;left:0;right:0;width:auto;max-height:52%;border-radius:16px 16px 0 0;padding:14px max(16px,env(safe-area-inset-left)) var(--b)}body[data-menu] :is(#pad,#levels,#hint){display:none}#levels{width:calc(100% - 24px)}#levels button{padding:0 4px}}
+@media (max-height:480px){#hint{bottom:var(--b)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body data-mode="walk">
-<div class="bar"><div class="seg" id="versions" role="tablist" aria-label="Version of the house"></div><div class="seg"><button id="walk" aria-pressed="true">Walk</button><button id="top" aria-pressed="false">Overview</button></div>
-<div class="seg" id="levels"><button data-level="K" aria-pressed="false">Basement</button><button data-level="P" aria-pressed="false">Ground</button><button data-level="N" aria-pressed="false">Upper</button><button data-level="all" aria-pressed="true">All</button></div>
+<button id="menu" aria-expanded="false" aria-controls="panel" aria-label="Settings" title="Settings (O)"><svg class="open" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M15 6h2M3 14h2M10 14h7"/><circle cx="12.5" cy="6" r="2.3"/><circle cx="7.5" cy="14" r="2.3"/></svg><svg class="shut" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+<div id="panel" role="group" aria-label="Settings" hidden>
+<div class="seg" id="versions" role="tablist" aria-label="Version of the house"></div>
+<div class="seg"><button id="walk" aria-pressed="true">Walk</button><button id="top" aria-pressed="false">Overview</button></div>
 <div class="seg" id="light"><button data-light="day" aria-pressed="true">Day</button><button data-light="evening" aria-pressed="false">Evening</button></div>
-<select id="room" aria-label="Go to room"></select><button id="fix" aria-pressed="true">Stove, tub, wardrobes</button><button id="opts" aria-expanded="false" aria-controls="optlist" hidden>Options</button><div id="optlist" role="group" aria-label="Options" hidden></div></div>
+<label class="row"><span>Go to</span><select id="room"></select></label>
+<label class="row" id="fixrow"><span>Stove, tub, wardrobes</span><input type="checkbox" id="fix" checked></label>
+<div id="optlist"></div></div>
+<div class="seg" id="levels"><button data-level="K" aria-pressed="false">Basement</button><button data-level="P" aria-pressed="false">Ground</button><button data-level="N" aria-pressed="false">Upper</button><button data-level="all" aria-pressed="true">All</button></div>
 <div id="load" hidden role="status"><span>Loading the new state</span><b><i></i></b></div>
-<div id="info" aria-live="polite"><div id="where"></div><div id="wall"></div></div><div id="dot"></div><div id="pad"><i></i></div>
-<div id="hint"><span class="k">WASD to walk, Shift to go faster. Drag to look around, or click once to look with the mouse (Esc to stop). Click a door to open or close it.</span><span class="t">Drag to look around. Use the round pad to walk. Tap a door to open or close it.</span></div>
+<div id="wall" aria-live="polite"></div><div id="dot"></div><div id="pad"><i></i></div>
+<div id="hint" hidden><span class="k">Walk with WASD, drag to look, click doors to open them</span><span class="t">Drag to look, walk with the pad, tap doors to open them</span></div>
 <!--DATA-->
 <script>/*BUNDLE*/</script></body></html>

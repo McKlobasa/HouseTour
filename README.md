@@ -18,10 +18,10 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | A material or colour everywhere | `materials.js` |
 | Which finish a room gets | `materials.js`, `rooms` at the bottom |
 | Sun, sky, lamp strength and warmth | `lights.js` |
-| Ideas to switch on and off in the tour (button "Options") | `items.js`: the list `options`, and `option: '<id>'` on each piece |
+| Ideas to switch on and off in the tour (settings button, top right) | `items.js`: the list `options`, and `option: '<id>'` on each piece |
 | Basement: washer, dryer, heating, racks | `items.js`: pieces with `floor: 'K'` |
-| Entrance hall, three designs (pick one under "Options") | `items.js`: `hallCalm`, `hallSlim`, `hallOpen`; gap for shoes: `SHOES` |
-| Paintings at the entrance and behind the sofa (pick them under "Options") | `items.js`: list `art`, and `places` for what hangs there first; pictures in `textures/` |
+| Entrance hall, three designs (pick one in the settings panel) | `items.js`: `hallCalm`, `hallSlim`, `hallOpen`; gap for shoes: `SHOES` |
+| Paintings at the entrance and behind the sofa (pick them in the settings panel) | `items.js`: list `art`, and `places` for what hangs there first; pictures in `textures/` |
 | Paintings by the table and above the piano | `items.js`: `pictures`, `picture-piano` |
 | Framed prints on the stairs | `textures/print1.webp` to `print3.webp` (3 : 4) are stand-ins; positions: `stairPrints` in `items.js` |
 | Ideas with a switch of their own, all on at first | `items.js`: list `ideas`; the switches themselves are in `options` |
@@ -31,7 +31,7 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Dishwasher, waste bins, wall sockets | `items.js`: `dishwasher`, `waste-bins`, `kitchen-sockets` |
 | Towel hooks, bathroom and WC cabinets | `items.js`: `wallHook`, `bath-store`, `wc-store` |
 | Lamps on the basement stairs | `items.js`: `lamp-cellar-stairs`, `cellar-stair-light` |
-| Oven: under the hob or raised (pick one under "Options") | `items.js`: `ovenByFridge`, `ovenByStove`; height of the raised oven: `ovenTower`. `unless: '<id>'` hides a piece while that idea is on |
+| Oven: under the hob or raised (pick one in the settings panel) | `items.js`: `ovenByFridge`, `ovenByStove`; height of the raised oven: `ovenTower`. `unless: '<id>'` hides a piece while that idea is on |
 | Height of the kitchen worktop, with everything in and on it | `items.js`: `TOP` |
 | LED strips, wall lamps, picture lights | `items.js`: `washes(…)`, `sconce(…)`, `pictureLight(…)` |
 | Walls, openings, doors, stairs | `plan.js` (written as changes to the existing house) |
@@ -43,7 +43,6 @@ Examples in `items.js`:
 - rust sofa: add `swap: { olive: 'rust' }`
 - take out the piano: add `hidden: true`
 
-Tap or click a piece in the tour to see its name and material.
 If only names, doors or things you bump into change, the light is reused and the build takes seconds.
 
 `node tools/import-stl.mjs design.stl` cuts the furniture out of the SketchUp file again (`models.json`). `tools/make_textures.py` draws the pictures in `textures/`.

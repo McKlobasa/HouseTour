@@ -217,7 +217,7 @@ const print = (art, x, z, y) => [box('walnut', x - 0.15, y - 0.026, z - 0.2, x +
 // The paintings: [finish, name, width and height at the entrance, behind the sofa left of the frame, right of it]. Each can hang in all three places, see options.
 const art = [['cliffs', 'White cliffs', 0.85, 1.4, 0.79, 1.3, 0.66, 1.09], ['rustsea', 'Rust and navy sea', 1.05, 1.4, 0.975, 1.3, 0.72, 0.96], ['mountains', 'Blue mountains', 1.05, 1.4, 0.975, 1.3, 0.72, 0.96], ['redpeak', 'Red peak', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74],
   ['tealpeak', 'Teal mountain', 1.2, 1.076, 1.15, 1.031, 0.78, 0.7], ['campfire', 'Campfire by the lake', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74], ['sunnypath', 'Sunny path', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74]];
-const places = { entrance: { group: 'Painting at the entrance', first: 'cliffs' }, sofa: { group: 'Painting behind the sofa, by the window', first: 'rustsea' }, sofatwo: { group: 'Painting behind the sofa, by the slats', first: 'campfire' } };
+const places = { entrance: { group: 'Painting at the entrance', part: 'Entrance hall', label: 'Painting', first: 'cliffs' }, sofa: { group: 'Painting behind the sofa, by the window', part: 'Living room', label: 'Painting by window', first: 'rustsea' }, sofatwo: { group: 'Painting behind the sofa, by the slats', part: 'Living room', label: 'Painting by slats', first: 'campfire' } };
 const paintings = art.flatMap(([m, name, w, h, w2, h2, w3, h3]) => [['entrance', 2.88, 2.15, w, h, 7.7305], ['sofa', 1.2, 2.28, w2, h2, -0.0095], ['sofatwo', 2.765, 1.63 + h3 / 2, w3, h3, -0.0095]].map(([place, x, top, pw, ph, y]) => ({ id: `painting-${place}-${m}`, option: place + m, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, x, top, pw, ph, y, 1) })));
 // Prints along the stairs, rising with the steps. Swap print1 to print3 in materials.js for photos.
 const stairPrints = { id: 'stair-prints', name: 'Framed prints', floor: 'P', solid: false, build: [5.1, 5.52, 5.94, 6.36, 5.31, 5.73, 6.15].flatMap((x, i) => print(`print${(i % 3) + 1}`, x, 1.68 + 0.84 * (x - 4.93) + (i > 3 ? 0.6 : 0), 7.3925 + (x - 4.9) * 0.0038)) };
@@ -272,32 +272,32 @@ const ideas = [
   idea('laundryshelf', 'things', 'K', 'Baskets and detergent', [box('pot', 3.78, 5.43, 1.525, 4.1, 5.67, 1.7, { bevel: 0.015 }), box('linenwhite', 4.16, 5.43, 1.525, 4.48, 5.67, 1.7, { bevel: 0.015 }), cyl('white', 4.62, 5.54, 1.525, 1.73, 0.05), cyl('vase', 4.76, 5.54, 1.525, 1.7, 0.045)], loose),
 ];
 
-// Ideas that can be switched on and off in the tour (button "Options"). Give every piece of an idea `option: '<id>'`.
-//   on: whether it shows at first   head: heading above a row of ideas   group: of the ideas in one group exactly one shows
+// Ideas that can be switched on and off in the tour (the settings button, top right). Give every piece of an idea `option: '<id>'`.
+//   on: whether it shows at first   place: the part of the house it is listed under   group: of the ideas in one group exactly one shows, in a pull-down list named by label
 //   On a piece, unless: 'id' hides it while that idea is on.   shadow: [x0, y0, x1, y1, height], the surface it stands on, for its shadow
 // Good for furniture, units and decor. Walls, doors and lamps change the light of the whole room and cannot be an option.
 export const options = [
-  { id: 'nook', name: 'Breakfast nook', on: true, shadow: [1.1, 5.06, 2.6, 6.1, 0] },
-  { id: 'cosy', name: 'Cushions and sheepskin', on: true },
-  { id: 'racks', name: 'Drying racks in the basement', on: true, floor: 'K', shadow: [0.1, 6.45, 3.4, 7.25, 0.006] },
-  { id: 'appliances', name: 'Small kitchen appliances', on: true, shadow: [0, 4.04, 1.735, 4.425, TOP] },
-  { id: 'ovenlow', group: 'Oven', name: 'Under the hob, as now', on: true },
-  { id: 'ovenfridge', group: 'Oven', name: 'Raised, beside the fridge', on: false },
-  { id: 'ovenstove', group: 'Oven', name: 'Raised, beside the tiled stove', on: false, shadow: [1.135, 4.43, 1.735, 4.63, 0] },
-  { id: 'hallcalm', group: 'Entrance hall', name: 'A: closed wardrobe, bench for guests', on: true, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
-  { id: 'hallslim', group: 'Entrance hall', name: 'B: shallow cabinets, widest passage', on: false, shadow: [1.87, 9.025, 4.66, 9.405, 0] },
-  { id: 'hallopen', group: 'Entrance hall', name: 'C: long open bench with hooks', on: false, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
-  { id: 'kidlow', head: 'Ideas', name: 'Child\'s room for a toddler', on: true, floor: 'N', shadow: [-0.05, 4.4, 3.5, 7.37, 0.001] },
-  { id: 'roomuse', head: 'Ideas', name: 'Empty room as guest room and office', on: true, floor: 'N', shadow: [0.02, 0.01, 3.36, 3.7, 0.001] },
-  { id: 'upcurtains', head: 'Ideas', name: 'Curtains and blinds upstairs', on: true },
-  { id: 'books', head: 'Ideas', name: 'Low bookshelf in the upper hall', on: true, floor: 'N', shadow: [3.78, 5.55, 4.3, 7.25, 0.001] },
-  { id: 'gates', head: 'Ideas', name: 'Child gates, basement handrail', on: true },
-  { id: 'stoveguard', head: 'Ideas', name: 'Child guard around the wood stove', on: true },
-  { id: 'coffee', head: 'Ideas', name: 'Rug and coffee table', on: true, shadow: [0.5, 1.7, 3.2, 3.4, 0.001] },
-  { id: 'sideboard', head: 'Ideas', name: 'Sideboard by the dining table', on: true, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
-  { id: 'mat', head: 'Ideas', name: 'Doormat inside the front door', on: true },
-  { id: 'laundryshelf', head: 'Ideas', name: 'Shelf above the washing machine', on: true },
-  ...Object.entries(places).flatMap(([place, { group, first }]) => art.map(([m, name]) => ({ id: place + m, group, name, on: m === first }))),
+  { id: 'nook', place: 'Kitchen', name: 'Breakfast nook', on: true, shadow: [1.1, 5.06, 2.6, 6.1, 0] },
+  { id: 'cosy', place: 'Kitchen', name: 'Cushions and sheepskin', on: true },
+  { id: 'racks', place: 'Stairs and basement', name: 'Drying racks in the basement', on: true, floor: 'K', shadow: [0.1, 6.45, 3.4, 7.25, 0.006] },
+  { id: 'appliances', place: 'Kitchen', name: 'Small kitchen appliances', on: true, shadow: [0, 4.04, 1.735, 4.425, TOP] },
+  { id: 'ovenlow', place: 'Kitchen', group: 'Oven', label: 'Oven', name: 'Under the hob, as now', on: true },
+  { id: 'ovenfridge', place: 'Kitchen', group: 'Oven', label: 'Oven', name: 'Raised, beside the fridge', on: false },
+  { id: 'ovenstove', place: 'Kitchen', group: 'Oven', label: 'Oven', name: 'Raised, beside the tiled stove', on: false, shadow: [1.135, 4.43, 1.735, 4.63, 0] },
+  { id: 'hallcalm', place: 'Entrance hall', group: 'Entrance hall', label: 'Furniture', name: 'A: closed wardrobe, bench for guests', on: true, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
+  { id: 'hallslim', place: 'Entrance hall', group: 'Entrance hall', label: 'Furniture', name: 'B: shallow cabinets, widest passage', on: false, shadow: [1.87, 9.025, 4.66, 9.405, 0] },
+  { id: 'hallopen', place: 'Entrance hall', group: 'Entrance hall', label: 'Furniture', name: 'C: long open bench with hooks', on: false, shadow: [1.87, 8.805, 4.66, 9.405, 0] },
+  { id: 'kidlow', place: 'Upper floor', idea: true, name: 'Child\'s room for a toddler', on: true, floor: 'N', shadow: [-0.05, 4.4, 3.5, 7.37, 0.001] },
+  { id: 'roomuse', place: 'Upper floor', idea: true, name: 'Empty room as guest room and office', on: true, floor: 'N', shadow: [0.02, 0.01, 3.36, 3.7, 0.001] },
+  { id: 'upcurtains', place: 'Upper floor', idea: true, name: 'Curtains and blinds upstairs', on: true },
+  { id: 'books', place: 'Upper floor', idea: true, name: 'Low bookshelf in the upper hall', on: true, floor: 'N', shadow: [3.78, 5.55, 4.3, 7.25, 0.001] },
+  { id: 'gates', place: 'Stairs and basement', idea: true, name: 'Child gates, basement handrail', on: true },
+  { id: 'stoveguard', place: 'Living room', idea: true, name: 'Child guard around the wood stove', on: true },
+  { id: 'coffee', place: 'Living room', idea: true, name: 'Rug and coffee table', on: true, shadow: [0.5, 1.7, 3.2, 3.4, 0.001] },
+  { id: 'sideboard', place: 'Living room', idea: true, name: 'Sideboard by the dining table', on: true, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
+  { id: 'mat', place: 'Entrance hall', idea: true, name: 'Doormat inside the front door', on: true },
+  { id: 'laundryshelf', place: 'Stairs and basement', idea: true, name: 'Shelf above the washing machine', on: true },
+  ...Object.entries(places).flatMap(([place, { group, part, label, first }]) => art.map(([m, name]) => ({ id: place + m, place: part, group, label, name, on: m === first }))),
 ];
 export const items = [
   // ---- living and dining room
