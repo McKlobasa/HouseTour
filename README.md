@@ -38,6 +38,7 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Raised oven beside the fridge | `items.js`: `ovenByFridge`; its height: `ovenTower` |
 | Height of the kitchen worktop, with everything in and on it | `items.js`: `TOP` |
 | View through the windows: which houses, trees and fences, where they stand | `tools/outside.mjs`, then `npm run outside` and `npm run build`. It needs the four photos in `../outside-photos` (never in this repository: they show plates and a house number). Street, lawn, sky and brightness: `src/outside.js` |
+| Terrace, strip along the house, steps, paving | `items.js`: `terrace`, `landing`, `paving` (measured in the SketchUp drawing). Height of street and garden: `G` in `tools/outside.mjs` |
 | LED strips, wall lamps, picture lights | `items.js`: `washes(…)`, `sconce(…)`, `pictureLight(…)` |
 | Walls, openings, doors, stairs | `plan.js` (written as changes to the existing house) |
 | Doors that open when tapped | `items.js`, `doors` at the bottom |

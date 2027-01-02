@@ -58,7 +58,7 @@ export const materials = {
   tealpeak: { name: 'Painting', map: 'tealpeak', fit: true, rough: 0.65 }, campfire: { name: 'Painting', map: 'campfire', fit: true, rough: 0.55 }, sunnypath: { name: 'Painting', map: 'sunnypath', fit: true, rough: 0.6 },
   print1: { name: 'Print', map: 'print1', fit: true, rough: 0.5 }, print2: { name: 'Print', map: 'print2', fit: true, rough: 0.5 }, print3: { name: 'Print', map: 'print3', fit: true, rough: 0.5 },
   // outside
-  exterior: { name: 'Facade', color: '#d5d0c5', rough: 0.95 }, deck: { name: 'Wooden deck', map: 'deck', size: [0.56, 0.56], rough: 0.8, bump: 0.5 }, pavers: { name: 'Grey pavers', map: 'pavers', size: [1.6, 1.6], rough: 0.95 },
+  exterior: { name: 'Facade', color: '#d5d0c5', rough: 0.95 }, landing: { name: 'Concrete outside', map: 'cloud', relief: 'plaster_n', color: '#bdb8ae', size: [1.4, 1.4], rough: 0.9, bump: 0.3 }, deck: { name: 'Wooden deck', map: 'deck', size: [0.56, 0.56], rough: 0.8, bump: 0.5 }, pavers: { name: 'Grey pavers', map: 'pavers', size: [1.6, 1.6], rough: 0.95 },
   slab: { name: 'Cut through the wall', color: '#3a3733', rough: 1 }, tank: { name: 'Oil tank', color: '#93402b', rough: 0.8 },
   stringer: { name: 'White stair wall', color: '#e4e0d8', rough: 0.85 },
   // lamps: glow is how bright they look, day and evening

@@ -265,6 +265,8 @@ export const options = [
   { id: 'mat', place: 'Entrance hall', idea: true, name: 'Doormat inside the front door', on: true },
   ...Object.entries(places).flatMap(([place, { group, part, label, first }]) => art.map(([m, name]) => ({ id: place + m, place: part, group, label, name, on: m === first }))),
 ];
+// a block on the ground outside, split at every step height so that no side is half buried (the baked light would turn it black)
+const slabs = (mat, x0, y0, x1, y1, top, grain) => [-0.594, -0.4, -0.21, -0.02].flatMap((z, i, all) => (i && all[i - 1] < top - 0.02 ? [box(mat, x0, y0, all[i - 1], x1, y1, Math.min(z, top), { bevel: 0, grain })] : []));
 export const items = [
   // ---- living and dining room
   { id: 'sofa', name: 'Modular sofa, blue-green', floor: 'P', model: 'sofa', at: [1.79, 1.402, 0], grain: 'y', swap: { olive: 'teal' } },
@@ -435,10 +437,12 @@ export const items = [
   { id: 'rack-1', name: 'Drying rack', floor: 'K', build: dryingRack(0.95, 6.9, [[0.1, 0.45, 0.62, 'linenwhite', 0], [0.7, 0.5, 0.7, 'olive', 0], [0.2, 0.4, 0.5, 'rugblue', 4], [0.75, 0.45, 0.66, 'linenwhite', 6]]) },
   { id: 'rack-2', name: 'Drying rack', floor: 'K', build: dryingRack(2.55, 6.9, [[0.12, 0.5, 0.68, 'rust', 1], [0.8, 0.35, 0.45, 'linenwhite', 1], [0.3, 0.5, 0.6, 'linenwhite', 5]]) },
   // ---- outside
-  { id: 'terrace', name: 'Wooden terrace', floor: 'P', build: [box('deck', 7.79, -0.32, -0.77, 11.8, 3.9, -0.03, { bevel: 0, grain: 'y' })] },
+  // Ground outside is 60 cm below the floor (GROUND in tools/outside.mjs). As drawn in SketchUp: a strip at floor level along the house, then the terrace one step down, with a step all round
+  { id: 'landing', name: 'Concrete strip along the house', floor: 'P', build: [...slabs('landing', 7.79, -0.31, 8.85, 4.3, -0.02), ...slabs('landing', 7.69, 4.3, 8.85, 7.7, -0.02), ...slabs('landing', 7.3, 7.7, 8.85, 9.19, -0.02), ...slabs('landing', 8.85, 7.9, 9.15, 9.19, -0.21), ...slabs('landing', 9.15, 7.9, 9.45, 9.19, -0.4)] },
+  { id: 'terrace', name: 'Wooden terrace', floor: 'P', build: [...slabs('deck', 8.85, -0.31, 12.85, 4.91, -0.21, 'x'), ...slabs('deck', 12.85, -0.31, 13.21, 5.27, -0.4, 'y'), ...slabs('deck', 8.85, 4.91, 12.85, 5.27, -0.4, 'x')] },
   { id: 'front-frame', name: 'Frame of the front door, white PVC', floor: 'P', solid: false, build: [box('pvc', 1.68, 7.872, 0, 1.765, 7.94, 2.079), box('pvc', 1.698, 8.851, 0, 1.783, 8.918, 2.079), box('pvc', 1.69, 7.94, 2.008, 1.775, 8.851, 2.079), box('steel', 1.69, 7.94, 0, 1.775, 8.851, 0.008, { bevel: 0.002 })] },
-  { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 3.9, -0.77, 11.94, 14, -0.06, { bevel: 0 }), box('pavers', -0.36, 7.72, -0.77, 1.52, 9.72, -0.06, { bevel: 0 })] },
-  { id: 'garage', name: 'Neighbouring garage', floor: 'P', build: [box('exterior', -0.36, 9.75, -0.77, 4.38, 13.1, 2.5, { bevel: 0 })] },
+  { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 5.27, -0.62, 11.94, 14, -0.594, { bevel: 0 }), ...slabs('landing', -0.36, 7.72, 1.52, 9.72, -0.03), ...slabs('landing', -0.66, 7.72, -0.36, 9.72, -0.21), ...slabs('landing', -0.96, 7.72, -0.66, 9.72, -0.4)] },
+  { id: 'garage', name: 'Neighbouring garage', floor: 'P', build: [box('exterior', -0.36, 9.75, -0.62, 4.38, 13.1, 2.5, { bevel: 0 })] },
   { id: 'balcony', name: 'Balcony', floor: 'N', build: [box('exterior', 7.7, -0.33, -0.25, 8.85, 3.86, -0.08, { bevel: 0 }), box('tile', 7.7, -0.33, -0.08, 8.85, 3.86, -0.06, { bevel: 0 }), ...[[[7.75, -0.3], [8.82, -0.3]], [[8.82, -0.3], [8.82, 3.83]], [[8.82, 3.83], [7.75, 3.83]]].flatMap(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.11); return [bar('black', [...a, 0.95], [...b, 0.95], 0.035), bar('black', [...a, 0.02], [...b, 0.02], 0.025), ...Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return bar('black', [x, y, i % n ? 0.02 : -0.06], [x, y, 0.95], i % n ? 0.012 : 0.035); })]; })] },
   ...paintings, sofaPainting, stairPrints,
   ...extras,

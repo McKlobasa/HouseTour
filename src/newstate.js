@@ -15,7 +15,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
 // the data is either inside the page or, on the website, in a file next to it
 const bytes = async (id) => { const el = document.getElementById(id); if (el.dataset.file) { const r = await fetch(el.dataset.file); if (!r.ok) throw new Error(`${el.dataset.file}: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); } const t = el.textContent.trim(); el.textContent = ''; if (Uint8Array.fromBase64) return Uint8Array.fromBase64(t); const s = atob(t), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return b; };
 const gunzip = async (b) => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const OUTSIDE = new Set(['deck', 'pavers', 'exterior']);
+const OUTSIDE = new Set(['deck', 'pavers', 'landing', 'exterior']);
 
 export async function loadNew(renderer, H, touch, progress = () => {}) {
   const scene = new THREE.Scene(), world = new THREE.Group(), doors = [], U = { uEve: { value: 0 }, uRange: { value: new THREE.Vector2() }, uOut: { value: 1 }, uMid: { value: 0.3 }, uDayMap: { value: null }, uEveMap: { value: null } };

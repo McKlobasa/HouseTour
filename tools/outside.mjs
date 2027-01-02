@@ -2,7 +2,7 @@
 // Only needed when the cut-outs change. The photos stay outside the repository (they show plates and a house number);
 // what is stored has neither, and no camera data: data/new/textures/outside.webp, view.webp (sky) and data/new/outside.json (where each piece stands).
 import sharp from 'sharp'; import fs from 'node:fs';
-const SRC = process.env.PHOTOS ?? '../outside-photos/', W = 2000, H = 1500, F = 1387, G = -0.75; // pictures at 2000 x 1500, focal length in those pixels, height of the ground
+const SRC = process.env.PHOTOS ?? '../outside-photos/', W = 2000, H = 1500, F = 1387, G = -0.6; // pictures at 2000 x 1500, focal length in those pixels, height of the ground
 const shots = { kitchen: { file: '1-kitchen.jpg', at: [-0.1, 5.7], to: -1, yaw: 0.6 }, living: { file: '2-living.jpg', at: [-0.1, 1.9], to: -1, yaw: 0 }, dining: { file: '3-dining.jpg', at: [7.7, 1.9], to: 1, yaw: -13 }, hall: { file: '4-hall.jpg', at: [7.35, 8.5], to: 1, yaw: 0, pitch: -4.3 } };
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 for (const s of Object.values(shots)) { const { data } = await sharp(SRC + s.file).rotate().resize(W, H).toColorspace('srgb').removeAlpha().raw().toBuffer({ resolveWithObject: true }); s.px = data; }
