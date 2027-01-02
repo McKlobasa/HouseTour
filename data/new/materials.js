@@ -50,7 +50,7 @@ export const materials = {
   coral: { name: 'Coral shell', color: '#d9604f', rough: 0.45 },
   piano: { name: 'Piano, dark walnut', map: 'walnut', color: '#8a7468', size: [0.9, 2.4], rough: 0.2, bump: 0.15, wood: true },
   keys: { name: 'Piano keys', color: '#efece2', rough: 0.25 }, ebony: { name: 'Black keys', color: '#121110', rough: 0.3 }, sheet: { name: 'Sheet music', color: '#ddd8ca', rough: 0.9 },
-  screen: { name: 'TV', color: '#08090a', rough: 0.22, shine: 0.35 }, fireglass: { name: 'Stove glass', color: '#0b0908', rough: 0.08 }, log: { name: 'Firewood', color: '#7a5a3c', rough: 0.95 },
+  screen: { name: 'TV', color: '#08090a', rough: 0.22, shine: 0.35 }, fireglass: { name: 'Stove glass', color: '#0b0908', rough: 0.08 }, firebrick: { name: 'Fire bricks', color: '#3b2a20', rough: 0.95 }, charred: { name: 'Burning logs', color: '#2b1d15', rough: 0.95 }, log: { name: 'Firewood', color: '#7a5a3c', rough: 0.95 },
   pot: { name: 'Clay pot', color: '#b9a893', rough: 0.85 }, soil: { name: 'Soil', color: '#33271d', rough: 1 }, leaf: { name: 'Leaves', color: '#3d5a2d', rough: 0.5, double: true },
   vase: { name: 'Vase', color: '#4c5a40', rough: 0.3 }, dried: { name: 'Dried flowers', color: '#b08a5a', rough: 0.9, double: true },
   cliffs: { name: 'Painting', map: 'cliffs', fit: true, rough: 0.65 }, rustsea: { name: 'Painting', map: 'rustsea', fit: true, rough: 0.6 }, mountains: { name: 'Painting', map: 'mountains', fit: true, rough: 0.6 }, redpeak: { name: 'Painting', map: 'redpeak', fit: true, rough: 0.65 },

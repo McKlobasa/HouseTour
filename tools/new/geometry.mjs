@@ -172,7 +172,7 @@ export function buildGeometry({ density = 36 } = {}) {
   for (const b of H.beams) soup('stairs', '', b.mat, shape.bar(b), 0, { fine: 0.25 });
 
   // ---- the pieces
-  const lights = [], mirrors = [], solidItems = [], F = { P: 0, N: 2.645, K: -2.151 };
+  const fires = [], lights = [], mirrors = [], solidItems = [], F = { P: 0, N: 2.645, K: -2.151 };
   for (const it of items) {
     if (it.hidden) continue;
     optOf = it.option ? options.findIndex((o) => o.id === it.option) + 1 : 0; if (it.option && !optOf) throw new Error(`no option called ${it.option}`); notOf = [it.unless ?? []].flat().reduce((m, k) => { const i = options.findIndex((o) => o.id === k); if (i < 0) throw new Error(`no option called ${k}`); return m | (1 << (i + 1)); }, 0); const s0n = solidItems.length;
@@ -196,6 +196,7 @@ export function buildGeometry({ density = 36 } = {}) {
       fresh();
       const M = models[it.model], a = ((it.turn ?? 0) * Math.PI) / 180, C = Math.cos(a), S = Math.sin(a), o = [it.at[0] + mv[0], it.at[1] + mv[1], it.at[2] + z];
       for (const part of M.parts) {
+        if (it.drop?.includes(part.mat)) continue;
         const p = wool(part.pos), x = idx(part.idx), v = (i) => { const X = p[i * 3] / 1e4, Y = p[i * 3 + 1] / 1e4; return [o[0] + X * C - Y * S, o[1] + X * S + Y * C, o[2] + p[i * 3 + 2] / 1e4]; }, T = []; for (let i = 0; i < x.length; i += 3) if (!it.cutAbove || [0, 1, 2].every((j) => p[x[i + j] * 3 + 2] / 1e4 < it.cutAbove)) T.push([v(x[i]), v(x[i + 1]), v(x[i + 2])]); if (!T.length) continue;
         // copies made in SketchUp are mirrored inside out now and then: keep faces pointing outwards where that is clear
         soup(lev, layer, sw(part.mat), T, id, { grain: it.grain ?? (part.mat === 'curtain' ? 'z' : undefined), fine: { tv: 0.3, curtains: 0.3, kidbed: 0.25, tub: 0.25, stove: 0.2, piano: 0.16, sofa: 0.17, bed: 0.2, showertray: 0.3, radiator: 0.3 }[it.model] ?? 0.2 }); T.flat().forEach(grow);
@@ -203,7 +204,8 @@ export function buildGeometry({ density = 36 } = {}) {
       }
     }
     for (const g of it.glass ?? []) glass.push({ level: lev, poly: [[g[0], g[1]], [g[3], g[1]], [g[3], g[4]], [g[0], g[4]]], z0: g[2] + z, z1: g[5] + z });
-    for (const l of it.lights ?? []) { const p = (v) => [v[0] + mv[0], v[1] + mv[1], v[2] + z]; lights.push({ type: 'wallstrip', a: p(l.a), b: p(l.b), r: l.to, m: len(sub(l.b, l.a)) * (l.strength ?? 1), power: l.power }); }
+    if (it.fire) fires.push(it.fire);
+    for (const l of it.lights ?? []) { const p = (v) => [v[0] + mv[0], v[1] + mv[1], v[2] + z]; if (l.at) { lights.push({ ...l, at: p(l.at) }); continue; } lights.push({ type: 'wallstrip', a: p(l.a), b: p(l.b), r: l.to, m: len(sub(l.b, l.a)) * (l.strength ?? 1), power: l.power }); }
     if (it.mirror) mirrors.push({ ...it.mirror, at: [it.mirror.at[0] + mv[0], it.mirror.at[1] + mv[1], it.mirror.at[2] + z], level: lev, opt: optOf || undefined });
     if (outside && it.solid !== false) for (const s of it.build.filter((q) => q.t === 'box')) solidItems.push({ id: it.id, box: [...s.a, ...s.b].map((v, k) => (k % 3 === 2 ? v + z : v)) });
     else if (it.solid !== false) { for (const g of it.glass ?? []) parts.push([g[0], g[1], g[2] + z, g[3], g[4], g[5] + z]); for (const b of parts) if (b[3] > b[0] && b[2] < z + 1.6) solidItems.push({ id: it.id, box: b.map((v) => +v.toFixed(3)) }); }
@@ -232,5 +234,5 @@ export function buildGeometry({ density = 36 } = {}) {
     const s = -0.31; return { p: [e.a[0] + e.n[0] * s, e.a[1] + e.n[1] * s, o.z0], u: [e.b[0] - e.a[0], e.b[1] - e.a[1], 0], v: [0, 0, o.z1 - o.z0], n: [-e.n[0], -e.n[1], 0], id: o.id };
   });
   for (const d of leaves) if (d.cutout) { const X = d.cutout.map((c) => c[0]), Z = d.cutout.map((c) => c[1]), x0 = Math.min(...X), z0 = Math.min(...Z), c = Math.cos(d.angle), s = Math.sin(d.angle); portals.push({ p: [d.hinge[0] + c * x0 - s * 0.05, d.hinge[1] + s * x0 + c * 0.05, d.z + z0], u: [c * (Math.max(...X) - x0), s * (Math.max(...X) - x0), 0], v: [0, 0, Math.max(...Z) - z0], n: [s, -c, 0], id: d.id }); }
-  return { H, chunks: [...chunks.values()], charts, names, lights, mirrors, glass, solidItems, doors: leaves, portals, shades, options };
+  return { H, chunks: [...chunks.values()], charts, names, lights, fires, mirrors, glass, solidItems, doors: leaves, portals, shades, options };
 }

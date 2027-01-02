@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { materials } from '../data/new/materials.js';
 import { lights } from '../data/new/lights.js';
-import { buildSolids, pointInPoly, roomAt } from './house.js'; import { makeSurroundings } from './surroundings.js'; import { makeDoors, toggle, swing, closed, makeRoom } from './doors.js';
+import { buildSolids, pointInPoly, roomAt } from './house.js'; import { makeSurroundings } from './surroundings.js'; import { makeFire } from './fire.js';
+import { makeDoors, toggle, swing, closed, makeRoom } from './doors.js';
 
 // Film-like picture: soft highlights as in AgX, with the colour and contrast an eye would see in the room.
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
@@ -125,6 +126,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     };
     return R;
   });
+  const fires = (info.fires ?? []).map((f) => makeFire(f, world, touch));
   // soft halo around lamps
   const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g2 = cv.getContext('2d'), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 16; i++) { const v = Math.round(255 * (1 - i / 16) ** 3.2); gr.addColorStop(i / 16, `rgb(${v},${v},${v})`); } g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
   const halo = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: '#ffb35e', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0 });
@@ -157,7 +159,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
     const e = evening; renderer.toneMappingExposure = exposure; U.uEve.value = e; U.uOut.value = (e ? 1.1 : 1.15) / exposure * (e ? 1.6 : 1);
     frosted.color.set(e ? '#6f6557' : '#e9efee').multiplyScalar((e ? 0.5 : 0.95) / exposure); U.uMid.value = mid * 0.9; filler.material.color.set('#d1cdc5').multiplyScalar(U.uMid.value / Math.PI); for (const m of cache.values()) if (m.userData.glow) m.emissiveIntensity = m.userData.glow[e] / exposure;
     sky.color.setRGB(...(e ? [0.10, 0.12, 0.2] : [1.25, 1.25, 1.22])).multiplyScalar(1 / exposure); cap.material.color.set('#5e94cf').multiplyScalar((e ? 0.12 : 1.2) / exposure);
-    sun.intensity = e ? 0 : D.power * 0.42; /* a camera would burn out at full sun; the stored light keeps the full amount */ for (const m of shades) m.material.map = m.userData.maps[e]; halo.opacity = e ? 0.34 : 0; gm.opacity = e ? 0.12 : 0.07;
+    sun.intensity = e ? 0 : D.power * 0.42; /* a camera would burn out at full sun; the stored light keeps the full amount */ for (const m of shades) m.material.map = m.userData.maps[e]; halo.opacity = e ? 0.34 : 0; gm.opacity = e ? 0.12 : 0.07; for (const f of fires) f.evening(e);
   };
   /** takes over the brightness of the rooms around you, each by its share; true while it changes */
   const adapt = (share) => { let a = 0, b = 0; for (const [id, w] of share) { a += w * Math.log(target(id)); b += w * Math.log(light(id)); } a = Math.exp(a); b = Math.exp(b); if (Math.abs(a / (exposure || a * 9) - 1) < 0.0005 && Math.abs(b / mid - 1) < 0.0005) return false; exposure = a; mid = b; tune(); return true; };
@@ -186,6 +188,8 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
       for (const d of doors) if (swing(d, dt, walking && me)) { d.g.rotation.y = d.angle + d.turn; busy = true; }
       return busy;
     },
+    /** true when the fire needs a new picture */
+    flames: (dt, me, camera) => fires.reduce((a, f) => f.step(dt, camera, me, () => sees(me, f.spot)) || a, false),
     /** gets all surfaces ready to draw, so that nothing stutters later */
     async ready(camera, me, redraw, progress = () => {}) {
       const pause = (ms) => new Promise((r) => setTimeout(r, ms)), wait = async (tell) => { for (let n = 0, P = renderer.info.programs; (n = P.filter((p) => p.isReady()).length) < P.length; await pause(10)) tell?.(n / P.length); }, gl = renderer.getContext();

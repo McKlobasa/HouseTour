@@ -210,13 +210,16 @@ function frame(t) {
   } else orbit.update();
   if (isNew() && rich.step(dt, me, state.mode === 'walk')) dirty = true;
   const back = isNew() && state.mode === 'walk' && rich.stepBack(me, dt, nav.move); if (back) { me = back; dirty = true; }
+  if (dirty && isNew() && state.mode === 'walk') rich.flames(dt, me, walkCam);
   // Draw only when something moved, which spares the battery. If the device cannot keep up, the picture is a little less sharp while it moves.
   if (dirty) {
     if (busy) { slow += t - prev; if (++count === 40) { if (slow / count > 28 && ratio > 1) ratio = Math.max(1, ratio - 0.35); slow = count = 0; } }
     if (busy && renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     dirty = false; busy = true; prev = t; still = 0;
     renderer.render(isNew() ? rich.scene : scene, state.mode === 'top' ? topCam : walkCam);
-  } else { busy = false; slow = count = 0; if (++still === 8 && renderer.getPixelRatio() !== full) { renderer.setPixelRatio(full); dirty = true; } } // as sharp as can be when standing still
+  } else {
+    busy = false; slow = count = 0; if (isNew() && state.mode === 'walk' && rich.flames(dt, me, walkCam)) renderer.render(rich.scene, walkCam); // the fire burns on while you stand still
+    if (++still === 8 && renderer.getPixelRatio() !== full) { renderer.setPixelRatio(full); dirty = true; } } // as sharp as can be when standing still
   requestAnimationFrame(frame);
 }
 setMode('walk'); requestAnimationFrame(frame); show('next');
