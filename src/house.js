@@ -32,11 +32,12 @@ export function buildSolids(H, { removed = [], fixtures = true } = {}) {
       const b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (L < 1e-5) return;
       const nx = (b[1] - a[1]) / L, ny = (a[0] - b[0]) / L, n = Math.max(1, Math.round(L / 0.05));
-      let prev = null;
+      let prev = null, was = -1;
       for (let k = 0; k < n; k++) {
         const t = (k + 0.5) / n, x = a[0] + (b[0] - a[0]) * t + nx * 0.02, y = a[1] + (b[1] - a[1]) * t + ny * 0.02;
         const id = at(x, y) ?? (ops.some((o) => inside(o.poly, x, y)) ? 'reveal' : 'exterior');
-        if (id !== prev) { P.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); tag.push(id); prev = id; }
+        const cut = H.paint?.findIndex((p) => p.cut && p.level === level && p.on.includes(id) && x > p.box[0] && y > p.box[1] && x < p.box[2] && y < p.box[3]) ?? -1;
+        if (id !== prev || (cut !== was && k)) { P.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); tag.push(id); prev = id; } was = cut;
       }
     });
     return { poly: P, tag };

@@ -66,6 +66,9 @@ export const plan = {
     { level: 'P', on: ['P3'], box: [4.6, 10.7, 7, 10.85], mat: 'greenpaint' },
     { level: 'P', on: ['reveal'], box: [6.8, 11.4, 7.4, 12.6], mat: 'green' },
     { level: 'N', on: ['reveal'], box: [7.3, 4.4, 7.9, 5.3], mat: 'burgundy' },
+    // Living room: behind the sofa up to the slat divider, and the whole window wall. Pillar, beam and ceiling stay cream. cut: a longer wall is divided at the edge of the box
+    { level: 'P', on: ['P7'], box: [0.02, -0.05, 3.26, 0.05], mat: 'olivepaint', cut: true },
+    { level: 'P', on: ['P7', 'reveal'], box: [-0.35, 0, 0.03, 3.836], mat: 'olivepaint' },
   ],
 };
 

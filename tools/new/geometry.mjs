@@ -154,7 +154,7 @@ export function buildGeometry({ density = 36 } = {}) {
     } else prism(level, s.kind === 'ceiling' ? 'c' : '', t, d, 0, { off: wood ? hash(s.id + s.z0 + s.poly[0][0]) : 0 });
   }
   // skirting boards along the foot of the walls
-  if (H.skirting) { const { rooms: R, height, depth: t, mat, skip } = H.skirting, id = names.push('Skirting board') - 1, foot = (s, i) => { const k = s.side(i).split(':'); return k[0] === 'wall' ? R.includes(k[1]) : s.side(i) === 'greenpaint' && R.includes('P3'); };
+  if (H.skirting) { const { rooms: R, height, depth: t, mat, skip } = H.skirting, id = names.push('Skirting board') - 1, foot = (s, i) => { const k = s.side(i).split(':'); return k[0] === 'wall' ? R.includes(k[1]) : R.includes({ greenpaint: 'P3', olivepaint: 'P7' }[k[0]]); };
     for (const s of walls) { const level = lvl(s), z = { P: 0, N: 2.645 }[level]; if (z === undefined || s.z0 > z + 0.01 || s.z1 < z + 0.1) continue;
       s.poly.forEach((a, i) => { const m = s.poly.length, b = s.poly[(i + 1) % m], c = s.poly[(i + 2) % m], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.01 || !foot(s, i)) return;
         const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [u[1], -u[0]], turn = u[0] * (c[1] - b[1]) - u[1] * (c[0] - b[0]), far = L + (turn > 0.01 && foot(s, (i + 1) % m) ? t : 0), at = (d, o) => [a[0] + u[0] * d + n[0] * o, a[1] + u[1] * d + n[1] * o], N = Math.ceil(far / 0.02), runs = [];

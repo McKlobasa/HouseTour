@@ -13,6 +13,7 @@ export const materials = {
   brick: { name: 'Center-cut brick veneer', map: 'brick', color: '#a18e86', size: [2.08, 1.2], rough: 0.9, bump: 1, graze: 2.6 },
   green: { name: 'Dark green glazed tile', map: 'green', size: [1.2, 1.2], rough: 0.16, bump: 0.5 },
   greenpaint: { name: 'Dark green paint', color: '#38483c', relief: 'plaster_n', size: [0.5, 0.5], rough: 0.85, bump: 0.35 },
+  olivepaint: { name: 'Muted olive green paint', color: '#3f412e', relief: 'plaster_n', size: [0.5, 0.5], rough: 0.88, bump: 0.35 },
   burgundy: { name: 'Burgundy plaster', map: 'cloud', relief: 'plaster_n', color: '#6a3a3d', size: [1.6, 1.6], rough: 0.6, bump: 0.3 },
   cement: { name: 'Grey micro-cement', map: 'cloud', relief: 'plaster_n', color: '#8d8a84', size: [1.4, 1.4], rough: 0.6, bump: 0.4 },
   slats: { name: 'Beige-grey slats', color: '#aaa59b', rough: 0.8 },
