@@ -28,6 +28,7 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Child's room, blinds, bookshelf upstairs, laundry shelf | `items.js`: list `extras` |
 | One wall in its own colour (olive behind the sofa) | `plan.js`: `paint`; the colour itself in `materials.js`, `olivepaint` |
 | Fire in the wood stove | `items.js`: piece `fire` (`lights` is its glow on the room); the moving flames are in `src/fire.js` |
+| Windows: height, sashes, handle | `plan.js`: `changeOpenings` (`win`), measured in the laser scan. Window boards: `items.js`, `board-` |
 | Window frames: colour | `materials.js`: `parts.frame` and `pvc`. The edges around a window follow the wall around it by themselves |
 | Doors: which way they open, front door and its glass | `items.js`: list `doors` |
 | Skirting boards: height, finish, rooms | `plan.js`: `skirting` |

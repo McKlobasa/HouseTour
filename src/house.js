@@ -110,7 +110,15 @@ export function buildSolids(H, { removed = [], fixtures = true } = {}) {
       put(s, d, w - 2 * border, 0.02, z0 + border + solidLow, z0 + h - border, 'glass', 'glass');
     };
     const W = L - 0.004, dark = ['O1', 'O2', 'O12'].includes(o.id) ? 'darkframe' : 'frame';
-    if (k === 'window') sash(0, W, 0.12, dark, 0.075);
+    if (o.win) { // drawn after the scan. d: wall to sash, ring: fixed frame, sash: width of its bars, seam: where two sashes meet (north coordinate), handle: [north, height of its turning point]
+      const { d, ring = 0.05, bar = 0.07, low = ring, seam = [], handle } = o.win, zt = z0 + h, along = (y) => (y - m[1]) / u[1], rc = d + 0.019 + 0.035, sc = d + 0.035;
+      put(-W / 2 + ring / 2, rc, ring, 0.07, z0, zt, 'frame'); put(W / 2 - ring / 2, rc, ring, 0.07, z0, zt, 'frame'); put(0, rc, W - 2 * ring, 0.07, z0, z0 + low, 'frame'); put(0, rc, W - 2 * ring, 0.07, zt - ring, zt, 'frame');
+      const at = [-W / 2 + ring, ...seam.map(along).sort((a, b) => a - b), W / 2 - ring];
+      for (let i = 1; i < at.length; i++) { const a = at[i - 1] + 0.0015, b = at[i] - 0.0015, c = (a + b) / 2, l = b - a - 2 * bar, lo = z0 + low + 0.002, hi = zt - ring - 0.002;
+        put(a + bar / 2, sc, bar, 0.07, lo, hi, 'frame'); put(b - bar / 2, sc, bar, 0.07, lo, hi, 'frame'); put(c, sc, l, 0.07, lo, lo + bar, 'frame'); put(c, sc, l, 0.07, hi - bar, hi, 'frame'); put(c, sc, l, 0.02, lo + bar, hi - bar, 'glass', 'glass'); }
+      for (const y of seam) put(along(y), d + 0.05, 0.004, 0.02, z0 + low, zt - ring, 'frame');
+      if (handle) { const s = along(handle[0]), t = handle[1]; put(s, d - 0.005, 0.028, 0.01, t - 0.035, t + 0.035, 'frame'); put(s, d - 0.025, 0.018, 0.03, t - 0.009, t + 0.009, 'frame'); put(s, d - 0.045, 0.02, 0.012, t - 0.12, t + 0.01, 'frame'); }
+    } else if (k === 'window') sash(0, W, 0.12, dark, 0.075);
     else if (k === 'balcony') sash(0, W, 0.12, 'frame', 0.1, 0.12);
     else if (k === 'window2' || k === 'glassdoor') { const b = k === 'glassdoor' ? 0.1 : 0.075; sash(-W / 4, W / 2, 0.12, 'frame', b); sash(W / 4, W / 2, 0.12, 'frame', b); }
     else if (k === 'glassblock') {

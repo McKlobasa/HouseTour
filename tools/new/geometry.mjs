@@ -145,9 +145,9 @@ export function buildGeometry({ density = 36 } = {}) {
   for (const o of H.openings) { if (!/window|glassdoor|entrance/.test(o.kind)) continue;
     const ccw = area(o.poly) > 0 ? 1 : -1; let e = null;
     o.poly.forEach((a, i) => { const b = o.poly[(i + 1) % o.poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [t[1] * ccw, -t[0] * ccw], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = H.rooms.find((q) => q.level === o.level && pointInPoly(q.poly, m[0] + n[0] * 0.06, m[1] + n[1] * 0.06)); if (r && (!e || L > e.L)) e = { a, L, t, n, m, r }; });
-    const { a, L, t, n, m, r } = e, mat = H.paint.find((p) => p.level === o.level && p.on.includes(r.id) && m[0] > p.box[0] && m[1] > p.box[1] && m[0] < p.box[2] && m[1] < p.box[3])?.mat ?? finish(`wall:${r.id}`), D = o.kind === 'entrance' ? 0.066 : 0.0845, T = 0.004, at = (u, d) => [a[0] + t[0] * u - n[0] * d, a[1] + t[1] * u - n[1] * d];
+    const { a, L, t, n, m, r } = e, mat = H.paint.find((p) => p.level === o.level && p.on.includes(r.id) && m[0] > p.box[0] && m[1] > p.box[1] && m[0] < p.box[2] && m[1] < p.box[3])?.mat ?? finish(`wall:${r.id}`), D = o.win ? o.win.d + 0.0185 : o.kind === 'entrance' ? 0.066 : 0.0845, T = 0.004, at = (u, d) => [a[0] + t[0] * u - n[0] * d, a[1] + t[1] * u - n[1] * d];
     const line = (u0, u1, z0, z1) => { let poly = [at(u0, 0), at(u1, 0), at(u1, D), at(u0, D)]; if (area(poly) < 0) poly = poly.reverse(); prism(o.level, '', { poly, z0, z1, side: () => mat, top: mat, bottom: mat, thin: (_, l) => l < 0.035 }, density, 0, {}); };
-    line(0, T, o.z0, o.z1); line(L - T, L, o.z0, o.z1); line(T, L - T, o.z1 - T, o.z1); if (!o.floor) line(T, L - T, o.z0, o.z0 + T); }
+    line(0, T, o.z0, o.z1); line(L - T, L, o.z0, o.z1); line(T, L - T, o.z1 - T, o.z1); if (!o.floor && !o.board) line(T, L - T, o.z0, o.z0 + T); }
   for (const s of solids) {
     if (s.kind === 'leaf' && doors.some((d) => d.outside)) continue; // the front door moves, see `doors`
     const room = s.kind === 'floor' || (s.kind === 'ceiling' && H.rooms.some((r) => r.id === s.id)), f = (k) => { const m = finish(k); return m === 'slab' && room ? 'stringer' : m; };

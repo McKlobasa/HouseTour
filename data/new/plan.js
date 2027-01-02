@@ -1,14 +1,19 @@
 // The new layout, written as changes to the current house. Metres; x runs east, y north. Edit here to move walls and openings.
 // After a change: npm run new (rebuilds furniture, light and the page).
+const street = { ring: 0.048, bar: 0.064, low: 0.062 }; // frame and sash of the four windows to the street
 export const plan = {
   // Walls marked dark red in the drawing, plus the small pieces that hang on them. Their doors go with them.
   removeWalls: ['P9-P7', 'P6-P7', 'P5-P7', 'P5-P6-vrata', 'P5-P8', 'P2-P3', 'P2-P4', 'P3-P4', 'N2-N3', 'N1-N2-vrata'],
   removeOpenings: ['V4', 'V10', 'O4a', 'O4b', 'O10a', 'O10b'],
-  // Tall windows go down to the floor.
+  // Tall windows go down to the floor. Heights and sashes (win) of all windows were measured in the laser scan, good to about 3 mm; see joinery() in src/house.js for win.
+  // Windows to the street (O5 kitchen, O6 living room, O8 and O9 upstairs, O12 basement) stay as built: a wide and a narrow sash, the handle on the narrow one.
   changeOpenings: {
-    O3: { z0: 0, sillPoly: undefined, floor: 'P7' }, V1: { floor: 'P1' }, V2: { floor: 'P1' }, V3: { floor: 'P3', kind: 'frame' }, V11: { floor: 'N4', leaf: undefined }, V13: { floor: 'N3', leaf: undefined }, V14: { floor: 'N5', leaf: undefined },
-    O1: { frosted: true }, O2: { frosted: true }, // privacy glass in the downstairs bathroom and the WC
-    O7: { kind: 'window', sill: 'brick' }, V15: { floor: 'K1' },
+    O5: { z0: 1.011, z1: 2.125, board: true, win: { d: 0.067, ...street, seam: [5.83], handle: [5.858, 1.505] } }, O6: { z0: 1.016, z1: 2.132, board: true, win: { d: 0.077, ...street, seam: [2.025], handle: [2.062, 1.515] } },
+    O8: { z0: 3.65, z1: 4.773, board: true, win: { d: 0.078, ...street, seam: [5.82], handle: [5.857, 4.145] } }, O9: { z0: 3.657, z1: 4.782, board: true, win: { d: 0.079, ...street, seam: [2.009], handle: [2.046, 4.155] } }, O12: { win: { d: 0.085, ring: 0.012, bar: 0.03 } },
+    O11: { z0: 3.605, z1: 4.781, win: { d: 0.1 } }, O7n: { z0: 1.849, z1: 3.768 },
+    O3: { z0: 0, z1: 2.16, sillPoly: undefined, floor: 'P7', win: { d: 0.18, low: 0.03 } }, V1: { floor: 'P1' }, V2: { z1: 2.058, floor: 'P1', win: { d: 0.112, ring: 0.04, low: 0.03, bar: 0.065, seam: [8.545] } }, V3: { floor: 'P3', kind: 'frame' }, V11: { floor: 'N4', leaf: undefined }, V13: { floor: 'N3', leaf: undefined }, V14: { floor: 'N5', leaf: undefined },
+    O1: { z0: 0.834, z1: 1.942, frosted: true, win: { d: 0.145, ring: 0.03, bar: 0.06 } }, O2: { z0: 0.841, z1: 1.947, frosted: true, win: { d: 0.146, ring: 0.03, bar: 0.06 } }, // privacy glass in the downstairs bathroom and the WC
+    O7: { z0: 1.849, z1: 3.768, kind: 'window', sill: 'brick' }, V15: { floor: 'K1' },
   },
   // Single wall corners: [floor, measured, new]. An empty new corner drops it.
   moveCorners: [
@@ -21,8 +26,8 @@ export const plan = {
     ['P', [4.955, 5.033], [4.952, 5.2229]], ['P', [5.1259, 5.033], []], ['P', [5.1246, 5.224], []],
   ],
   addOpenings: [
-    { id: 'O4', level: 'P', wall: 'Z-vzhod', kind: 'glassdoor', z0: 0, z1: 2.2, floor: 'P7', poly: [[7.805, 0.883], [7.775, 2.863], [7.455, 2.863], [7.485, 0.883]] },
-    { id: 'O10', level: 'N', wall: 'Z-vzhod-N', kind: 'glassdoor', z0: 2.645, z1: 4.768, floor: 'N3', poly: [[7.8003, 0.8729], [7.7724, 2.849], [7.4524, 2.849], [7.4803, 0.873]] },
+    { id: 'O4', level: 'P', wall: 'Z-vzhod', kind: 'glassdoor', z0: 0, z1: 2.136, floor: 'P7', win: { d: 0.085, low: 0.03, bar: 0.08, seam: [2.06] }, poly: [[7.805, 0.883], [7.775, 2.863], [7.455, 2.863], [7.485, 0.883]] },
+    { id: 'O10', level: 'N', wall: 'Z-vzhod-N', kind: 'glassdoor', z0: 2.645, z1: 4.789, floor: 'N3', win: { d: 0.1, low: 0.03, bar: 0.08, seam: [2.06] }, poly: [[7.8003, 0.8729], [7.7724, 2.849], [7.4524, 2.849], [7.4803, 0.873]] },
     { id: 'KO', level: 'P', wall: 'Kuhinja', kind: 'rough', z0: 0, z1: 2.2, floor: 'P8', poly: [[3.6427, 5.13], [3.6787, 6.6], [3.4975, 6.6], [3.4669, 5.13]] },
     { id: 'KV', level: 'P', wall: 'Kopalnica', kind: 'rough', z0: 0, z1: 2.07, floor: 'P4', poly: [[6.18, 10.79], [6.18, 10.9363], [5.43, 10.9522], [5.43, 10.79]] },
     { id: 'D-klet', level: 'P', wall: 'Stopnice', kind: 'frame', z0: 0, z1: 2.04, floor: 'P5', poly: [[4.93, 5.49], [4.93, 6.31], [4.83, 6.31], [4.83, 5.49]] },

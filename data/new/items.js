@@ -244,7 +244,7 @@ const extras = [
   { id: 'upcurtains-bedroom', name: 'Bedroom curtains', floor: 'N', solid: false, model: 'curtains', at: [7.325, 1.93, 0.004], turn: 180 },
   extra('upcurtains', 'kid', 'N', "Blackout blind in the child's room", blind(-0.05, 4.78, 6.64, 1.74, 2.22), loose),
   extra('upcurtains', 'room', 'N', 'Blackout blind', blind(0.0, 0.97, 2.82, 1.75, 2.23), loose),
-  extra('upcurtains', 'bath', 'N', 'Roman blind in the bathroom, always up', blindUp(7.42, 4.42, 5.28, 2.1, 2.3, 'linenwhite'), loose),
+  extra('upcurtains', 'bath', 'N', 'Roman blind in the bathroom, always up', blindUp(7.42, 4.42, 5.28, 2.14, 2.34, 'linenwhite'), loose),
   // upper hall
   extra('books', 'shelf', 'N', 'Low bookshelf, 28 cm deep', [...[5.6, 6.1, 6.6, 7.13].map((y) => box('walnut', 3.79, y, 0, 4.06, y + 0.02, 0.9, { grain: 'z' })), ...[0.06, 0.48].map((z) => box('walnut', 3.79, 5.6, z - 0.02, 4.06, 7.15, z, { grain: 'y' })), box('walnut', 3.78, 5.59, 0.9, 4.07, 7.16, 0.922, { grain: 'y' }), box('walnut', 3.78, 5.6, 0, 3.79, 7.15, 0.9, { grain: 'z', bevel: 0 })]),
   extra('books', 'things', 'N', 'Books and baskets', [...books(3.83, 5.64, 6.02, 0.481, 0.27), ...books(3.83, 6.63, 7.05, 0.481, 0.28), ...books(3.83, 6.13, 6.5, 0.061, 0.3), ...[5.65, 6.66].map((y) => box('pot', 3.82, y, 0.061, 4.04, y + 0.4, 0.3, { bevel: 0.015 })), cyl('ceramic', 3.93, 6.35, 0.481, 0.66, 0.07, 0.05), cyl('vase', 3.92, 5.8, 0.922, 1.13, 0.055, 0.035)], loose),
@@ -440,6 +440,8 @@ export const items = [
   // Ground outside is 60 cm below the floor (GROUND in tools/outside.mjs). As drawn in SketchUp: a strip at floor level along the house, then the terrace one step down, with a step all round
   { id: 'landing', name: 'Concrete strip along the house', floor: 'P', build: [...slabs('landing', 7.79, -0.31, 8.85, 4.3, -0.02), ...slabs('landing', 7.69, 4.3, 8.85, 7.7, -0.02), ...slabs('landing', 7.3, 7.7, 8.85, 9.19, -0.02), ...slabs('landing', 8.85, 7.9, 9.15, 9.19, -0.21), ...slabs('landing', 9.15, 7.9, 9.45, 9.19, -0.4)] },
   { id: 'terrace', name: 'Wooden terrace', floor: 'P', build: [...slabs('deck', 8.85, -0.31, 12.85, 4.91, -0.21, 'x'), ...slabs('deck', 12.85, -0.31, 13.21, 5.27, -0.4, 'y'), ...slabs('deck', 8.85, 4.91, 12.85, 5.27, -0.4, 'x')] },
+  // window boards to the street, as measured: 2 cm thick, 4 to 6 cm in front of the wall
+  ...[['kitchen', 'P', 4.803, 6.612, 1.011, 0.018], ['living', 'P', 0.985, 2.86, 1.016, 0.047], ['kid', 'N', 4.79, 6.63, 1.005, 0.01], ['room', 'N', 0.97, 2.83, 1.012, 0.06]].map(([id, floor, y0, y1, top, x]) => ({ id: `board-${id}`, name: 'Window board', floor, solid: false, build: [box('pvc', -0.12, y0, top - 0.02, x, y1, top + 0.002, { bevel: 0.003 })] })),
   { id: 'front-frame', name: 'Frame of the front door, white PVC', floor: 'P', solid: false, build: [box('pvc', 1.68, 7.872, 0, 1.765, 7.94, 2.079), box('pvc', 1.698, 8.851, 0, 1.783, 8.918, 2.079), box('pvc', 1.69, 7.94, 2.008, 1.775, 8.851, 2.079), box('steel', 1.69, 7.94, 0, 1.775, 8.851, 0.008, { bevel: 0.002 })] },
   { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 5.27, -0.62, 11.94, 14, -0.594, { bevel: 0 }), ...slabs('landing', -0.36, 7.72, 1.52, 9.72, -0.03), ...slabs('landing', -0.66, 7.72, -0.36, 9.72, -0.21), ...slabs('landing', -0.96, 7.72, -0.66, 9.72, -0.4)] },
   { id: 'garage', name: 'Neighbouring garage', floor: 'P', build: [box('exterior', -0.36, 9.75, -0.62, 4.38, 13.1, 2.5, { bevel: 0 })] },
