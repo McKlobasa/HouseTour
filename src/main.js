@@ -209,6 +209,7 @@ function frame(t) {
     if (tick++ % 12 === 0) { const r = roomAt(H, me.x, me.y, me.z + 0.3); if (r && document.activeElement !== sel) sel.value = r.id; }
   } else orbit.update();
   if (isNew() && rich.step(dt, me, state.mode === 'walk')) dirty = true;
+  const back = isNew() && state.mode === 'walk' && rich.stepBack(me, dt, nav.move); if (back) { me = back; dirty = true; }
   // Draw only when something moved, which spares the battery. If the device cannot keep up, the picture is a little less sharp while it moves.
   if (dirty) {
     if (busy) { slow += t - prev; if (++count === 40) { if (slow / count > 28 && ratio > 1) ratio = Math.max(1, ratio - 0.35); slow = count = 0; } }

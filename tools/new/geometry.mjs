@@ -141,7 +141,15 @@ export function buildGeometry({ density = 36 } = {}) {
     for (const [a, b] of W) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [t[1] * out, -t[0] * out], at = (u, d) => [a[0] + t[0] * u + n[0] * d, a[1] + t[1] * u + n[1] * d];
       for (const [u, v, z] of [[-0.07, 0, low], [L, L + 0.07, low], [0, L, top - 0.07]]) { const poly = [at(u, 0), at(v, 0), at(v, 0.016), at(u, 0.016)]; solids.push({ ...one, poly: area(poly) > 0 === ccw ? poly : poly.reverse(), z0: z, z1: top }); } } }
   const walls = solids.filter((s) => s.kind === 'wall'), covers = (s, i) => { const a = s.poly[i], b = s.poly[(i + 1) % s.poly.length]; return walls.filter((w) => w !== s && lvl(w) === lvl(s)).flatMap((w) => (w.poly.some((p, k) => { const q = w.poly[(k + 1) % w.poly.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1e-4) return false; const t = [(q[0] - p[0]) / L, (q[1] - p[1]) / L], on = (v) => { const u = (v[0] - p[0]) * t[0] + (v[1] - p[1]) * t[1]; return u > -0.002 && u < L + 0.002 && Math.abs((v[0] - p[0]) * t[1] - (v[1] - p[1]) * t[0]) < 0.001; }; return on(a) && on(b) && (b[0] - a[0]) * t[0] + (b[1] - a[1]) * t[1] < 0; }) ? [[w.z0, w.z1]] : [])); };
+  // around every window the edges inside, from the wall to the frame, have the finish of the wall they sit in
+  for (const o of H.openings) { if (!/window|glassdoor|entrance/.test(o.kind)) continue;
+    const ccw = area(o.poly) > 0 ? 1 : -1; let e = null;
+    o.poly.forEach((a, i) => { const b = o.poly[(i + 1) % o.poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [t[1] * ccw, -t[0] * ccw], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], r = H.rooms.find((q) => q.level === o.level && pointInPoly(q.poly, m[0] + n[0] * 0.06, m[1] + n[1] * 0.06)); if (r && (!e || L > e.L)) e = { a, L, t, n, m, r }; });
+    const { a, L, t, n, m, r } = e, mat = H.paint.find((p) => p.level === o.level && p.on.includes(r.id) && m[0] > p.box[0] && m[1] > p.box[1] && m[0] < p.box[2] && m[1] < p.box[3])?.mat ?? finish(`wall:${r.id}`), D = o.kind === 'entrance' ? 0.066 : 0.0845, T = 0.004, at = (u, d) => [a[0] + t[0] * u - n[0] * d, a[1] + t[1] * u - n[1] * d];
+    const line = (u0, u1, z0, z1) => { let poly = [at(u0, 0), at(u1, 0), at(u1, D), at(u0, D)]; if (area(poly) < 0) poly = poly.reverse(); prism(o.level, '', { poly, z0, z1, side: () => mat, top: mat, bottom: mat, thin: (_, l) => l < 0.035 }, density, 0, {}); };
+    line(0, T, o.z0, o.z1); line(L - T, L, o.z0, o.z1); line(T, L - T, o.z1 - T, o.z1); if (!o.floor) line(T, L - T, o.z0, o.z0 + T); }
   for (const s of solids) {
+    if (s.kind === 'leaf' && doors.some((d) => d.outside)) continue; // the front door moves, see `doors`
     const room = s.kind === 'floor' || (s.kind === 'ceiling' && H.rooms.some((r) => r.id === s.id)), f = (k) => { const m = finish(k); return m === 'slab' && room ? 'stringer' : m; };
     if (s.kind === 'glass') { glass.push({ level: lvl(s), poly: s.poly, z0: s.z0, z1: s.z1, frost: H.openings.find((o) => o.id === s.id)?.frosted }); continue; }
     const level = lvl(s), out = s.kind !== 'floor' && s.kind !== 'ceiling' && s.poly.every((_, i) => ['exterior', 'slab', 'reveal'].includes(s.side(i))), small = s.kind === 'joinery' || s.kind === 'leaf';
@@ -207,8 +215,14 @@ export function buildGeometry({ density = 36 } = {}) {
   // ---- doors, drawn closed around their hinge at 0,0,0
   const leaves = doors.map((d, i) => {
     const id = names.push(d.name) - 1, L = Math.hypot(d.edge[0] - d.hinge[0], d.edge[1] - d.hinge[1]); doorOf = i;
-    box(d.floor, '', { t: 'box', mat: 'walnut', a: [-0.012, -0.02, 0.003], b: [L + 0.012, 0.02, d.h + 0.017], grain: 'z' }, 0, 6, id);
-    for (const s of [-1, 1]) { soup(d.floor, '', 'black', shape.bar({ a: [L - 0.06, s * 0.02, 1.02], b: [L - 0.06, s * 0.06, 1.02], w: 0.016, h: 0.016 }), id); soup(d.floor, '', 'black', shape.bar({ a: [L - 0.05, s * 0.06, 1.02], b: [L - 0.18, s * 0.06, 1.02], w: 0.014, h: 0.018 }), id); }
+    const mat = d.mat ?? 'walnut', grip = d.handle ?? 'black', A = [-0.012, 0.003], B = [L + 0.012, d.h + 0.017];
+    if (!d.cutout) box(d.floor, '', { t: 'box', mat, a: [A[0], -0.02, A[1]], b: [B[0], 0.02, B[1]], grain: 'z' }, 0, 6, id);
+    else { // a leaf with a glass pane: four fields around the cutout on both faces, its edges, and a narrow bead around the glass
+      const O = [[A[0], A[1]], [B[0], A[1]], [B[0], B[1]], [A[0], B[1]]], C = d.cutout, T = 0.025, mc = C.reduce((q, c) => [q[0] + c[0] / 4, q[1] + c[1] / 4], [0, 0]), W = C.map((c) => { const l = Math.hypot(c[0] - mc[0], c[1] - mc[1]); return [c[0] + ((c[0] - mc[0]) / l) * 0.03, c[1] + ((c[1] - mc[1]) / l) * 0.03]; }), V = ([x, z], y) => [x, y, z], q4 = (a, b, c, e) => [[a, b, c], [a, c, e]], F = [], bead = [];
+      for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; F.push(...q4(V(O[k], -T), V(O[j], -T), V(C[j], -T), V(C[k], -T)), ...q4(V(O[j], T), V(O[k], T), V(C[k], T), V(C[j], T)), ...q4(V(C[k], -T), V(C[j], -T), V(C[j], T), V(C[k], T)), ...q4(V(O[k], T), V(O[j], T), V(O[j], -T), V(O[k], -T)));
+        const R = T + 0.006; bead.push(...q4(V(W[k], -R), V(W[j], -R), V(C[j], -R), V(C[k], -R)), ...q4(V(W[j], R), V(W[k], R), V(C[k], R), V(C[j], R)), ...q4(V(W[k], -T), V(W[j], -T), V(W[j], -R), V(W[k], -R)), ...q4(V(W[k], R), V(W[j], R), V(W[j], T), V(W[k], T)), ...q4(V(C[k], -R), V(C[j], -R), V(C[j], -T), V(C[k], -T)), ...q4(V(C[k], T), V(C[j], T), V(C[j], R), V(C[k], R))); }
+      soup(d.floor, '', mat, F, id, { fine: 0.12 }); soup(d.floor, '', mat, bead, id, { fine: 0.12 }); glass.push({ level: d.floor, door: i, shape: C }); }
+    for (const s of [-1, 1]) { soup(d.floor, '', grip, shape.bar({ a: [L - 0.06, s * 0.02, 1.02], b: [L - 0.06, s * 0.06, 1.02], w: 0.016, h: 0.016 }), id); soup(d.floor, '', grip, shape.bar({ a: [L - 0.05, s * 0.06, 1.02], b: [L - 0.18, s * 0.06, 1.02], w: 0.014, h: 0.018 }), id); }
     doorOf = -1; return { ...d, z: F[d.floor], angle: Math.atan2(d.edge[1] - d.hinge[1], d.edge[0] - d.hinge[0]), L };
   });
   // window openings let the sky in
@@ -217,5 +231,6 @@ export function buildGeometry({ density = 36 } = {}) {
     P.forEach((a, i) => { const b = P[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / L, (a[0] - b[0]) / L], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (inn([m[0] + n[0] * 0.06, m[1] + n[1] * 0.06]) && (!e || L > e.L)) e = { L, a, b, n }; });
     const s = -0.31; return { p: [e.a[0] + e.n[0] * s, e.a[1] + e.n[1] * s, o.z0], u: [e.b[0] - e.a[0], e.b[1] - e.a[1], 0], v: [0, 0, o.z1 - o.z0], n: [-e.n[0], -e.n[1], 0], id: o.id };
   });
+  for (const d of leaves) if (d.cutout) { const X = d.cutout.map((c) => c[0]), Z = d.cutout.map((c) => c[1]), x0 = Math.min(...X), z0 = Math.min(...Z), c = Math.cos(d.angle), s = Math.sin(d.angle); portals.push({ p: [d.hinge[0] + c * x0 - s * 0.05, d.hinge[1] + s * x0 + c * 0.05, d.z + z0], u: [c * (Math.max(...X) - x0), s * (Math.max(...X) - x0), 0], v: [0, 0, Math.max(...Z) - z0], n: [s, -c, 0], id: d.id }); }
   return { H, chunks: [...chunks.values()], charts, names, lights, mirrors, glass, solidItems, doors: leaves, portals, shades, options };
 }

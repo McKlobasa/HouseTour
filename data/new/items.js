@@ -460,6 +460,7 @@ export const items = [
   { id: 'rack-2', option: 'racks', name: 'Drying rack', floor: 'K', build: dryingRack(2.55, 6.9, [[0.12, 0.5, 0.68, 'rust', 1], [0.8, 0.35, 0.45, 'linenwhite', 1], [0.3, 0.5, 0.6, 'linenwhite', 5]]) },
   // ---- outside
   { id: 'terrace', name: 'Wooden terrace', floor: 'P', build: [box('deck', 7.79, -0.32, -0.22, 11.8, 3.9, -0.03, { bevel: 0, grain: 'y' })] },
+  { id: 'front-frame', name: 'Frame of the front door, white PVC', floor: 'P', solid: false, build: [box('pvc', 1.68, 7.872, 0, 1.765, 7.94, 2.079), box('pvc', 1.698, 8.851, 0, 1.783, 8.918, 2.079), box('pvc', 1.69, 7.94, 2.008, 1.775, 8.851, 2.079), box('steel', 1.69, 7.94, 0, 1.775, 8.851, 0.008, { bevel: 0.002 })] },
   { id: 'paving', name: 'Grey paving', floor: 'P', build: [box('pavers', 7.3, 3.9, -0.23, 11.8, 9.6, -0.06, { bevel: 0 }), box('pavers', -0.36, 7.72, -0.23, 1.52, 9.72, -0.06, { bevel: 0 })] },
   { id: 'garage', name: 'Neighbouring garage', floor: 'P', build: [box('exterior', -0.36, 9.75, -0.23, 4.38, 13.1, 2.5, { bevel: 0 })] },
   { id: 'balcony', name: 'Balcony', floor: 'N', build: [box('exterior', 7.7, -0.33, -0.25, 8.85, 3.86, -0.08, { bevel: 0 }), box('tile', 7.7, -0.33, -0.08, 8.85, 3.86, -0.06, { bevel: 0 }), ...[[[7.75, -0.3], [8.82, -0.3]], [[8.82, -0.3], [8.82, 3.83]], [[8.82, 3.83], [7.75, 3.83]]].flatMap(([a, b]) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(L / 0.11); return [bar('black', [...a, 0.95], [...b, 0.95], 0.035), bar('black', [...a, 0.02], [...b, 0.02], 0.025), ...Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return bar('black', [x, y, i % n ? 0.02 : -0.06], [x, y, 0.95], i % n ? 0.012 : 0.035); })]; })] },
@@ -467,9 +468,12 @@ export const items = [
   ...ideas,
 ];
 // Doors that open and close when tapped: hinge, other edge, height, and which way they turn (degrees). They turn the other way if you stand there.
+// Every door opens one way only. hinge: the turning side; edge: the free side; swing: degrees, + turns left and - turns right as seen from the hinge towards the edge.
+//   litOpen: its back is lit as it stands open, not as it is shut (the stairs behind it are dark); outside: leads out of the house; cutout: glass pane [along the door from the hinge, height] x 4, as seen from indoors
 export const doors = [
-  { id: 'wc-door', name: 'WC door', floor: 'P', hinge: [4.74, 9.52], edge: [5.53, 9.51], h: 2.0, swing: 100 },
-  { id: 'cellar-door', name: 'Door to the basement stairs', floor: 'P', hinge: [4.88, 5.505], edge: [4.88, 6.295], h: 2.02, swing: 105 },
+  { id: 'front-door', name: 'Front door, white PVC', floor: 'P', hinge: [1.752, 7.945], edge: [1.769, 8.845], h: 1.985, swing: -90, mat: 'pvc', handle: 'nickel', outside: true, cutout: [[0.2, 0.3], [0.395, 0.365], [0.755, 1.8], [0.125, 1.615]] },
+  { id: 'wc-door', name: 'WC door', floor: 'P', hinge: [4.74, 9.52], edge: [5.53, 9.51], h: 2.0, swing: -90 },
+  { id: 'cellar-door', name: 'Door to the basement stairs', floor: 'P', hinge: [4.88, 5.505], edge: [4.88, 6.295], h: 2.02, swing: 105, litOpen: true },
   { id: 'kid-door', name: "Door to the child's room", floor: 'N', hinge: [3.735, 4.695], edge: [3.712, 5.47], h: 1.955, swing: 100 },
   { id: 'room-door', name: 'Door to the room', floor: 'N', hinge: [1.665, 3.96], edge: [0.9, 3.938], h: 1.96, swing: 95 },
   { id: 'bedroom-door', name: 'Bedroom door', floor: 'N', hinge: [3.99, 4.013], edge: [4.77, 4.006], h: 1.955, swing: -95 },

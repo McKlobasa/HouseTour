@@ -36,6 +36,7 @@ export const materials = {
   grout: { name: 'Stove joints', color: '#6b5648', rough: 0.95 },
   steel: { name: 'Brushed steel', color: '#a19e98', rough: 0.36, metal: 1 },
   ceramic: { name: 'White ceramic', color: '#f3f2ee', rough: 0.12 },
+  pvc: { name: 'White PVC', color: '#e6e7e5', rough: 0.35 },
   black: { name: 'Black metal', color: '#1d1c1b', rough: 0.42, metal: 0.3 },
   nickel: { name: 'Polished nickel', color: '#b3b4b6', rough: 0.12, metal: 1 },
   brass: { name: 'Brushed brass', color: '#b48a4c', rough: 0.34, metal: 1 },
@@ -71,5 +72,5 @@ export const rooms = {
   K1: ['paint', 'oldtile'], K2: ['paint', 'oldtile'],
 };
 // Building parts.
-export const parts = { reveal: 'paint', frame: 'black', darkframe: 'black', casing: 'walnut', door: 'walnut', tile: 'oldtile', glassblock: 'glass' };
+export const parts = { reveal: 'paint', frame: 'pvc', darkframe: 'pvc', casing: 'walnut', door: 'walnut', tile: 'oldtile', glassblock: 'glass' };
 export const finish = (key) => { const [a, r] = key.split(':'); return r ? rooms[r][a === 'wall' ? 0 : 1] : parts[a] ?? a; };

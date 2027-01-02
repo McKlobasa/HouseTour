@@ -52,13 +52,13 @@ if (part === 'reach' || part === 'doors') {
   for (const r of N.rooms) if (r.spot) { const [x, y] = n.push(r.spot[0], r.spot[1], r.floor); ok(Math.hypot(x - r.spot[0], y - r.spot[1]) < 0.25 && Math.abs(n.ground(x, y, r.floor + 0.1).z - r.floor) < 0.05, `new state: the jump to ${r.id} lands on free floor`); }
   }
   if (part === 'doors') {
-  // doors stay shut until tapped, let you through once open, and never swing at you
+  // doors stay shut until tapped, let you through once open, always open the planned way, and never hit you
   const D = await import('../src/doors.js'), all = D.makeDoors(G.doors), dn = makeNav(furnished(buildSolids(N), G.solidItems), N.barriers, (me) => D.closed(all, me));
-  for (const d of all) for (const side of [1, -1]) {
+  for (const d of all) for (const side of d.outside ? [Math.sign(d.swing)] : [1, -1]) {
     const dir = [Math.cos(d.angle), Math.sin(d.angle)], nrm = [-dir[1] * side, dir[0] * side], mid = [d.hinge[0] + dir[0] * d.L / 2, d.hinge[1] + dir[1] * d.L / 2], start = { x: mid[0] + nrm[0] * 0.42, y: mid[1] + nrm[1] * 0.42 }, z = dn.ground(start.x, start.y, d.z).z;
-    const cross = () => { let s = { ...start, z }; for (let i = 0; i < 30; i++) s = dn.move(s, -nrm[0] * 0.05, -nrm[1] * 0.05); return (s.x - mid[0]) * nrm[0] + (s.y - mid[1]) * nrm[1]; }, me = { ...start, z }, run = () => { let near = 9; for (let i = 0; i < 90; i++) { D.swing(d, 1 / 60, me); const t = [d.hinge[0] + Math.cos(d.angle + d.turn) * d.L, d.hinge[1] + Math.sin(d.angle + d.turn) * d.L]; for (let k = 0; k <= 10; k++) near = Math.min(near, Math.hypot(d.hinge[0] + (t[0] - d.hinge[0]) * k / 10 - me.x, d.hinge[1] + (t[1] - d.hinge[1]) * k / 10 - me.y)); } return near; };
-    run(); const shut = d.open === 0 && cross() > 0.15; D.toggle(d, me); const near = run(), opened = d.open === 1 && cross() < -0.15; D.toggle(d, me); run();
-    ok(shut && opened && near > 0.3 && d.open === 0, `new state: ${d.id} from side ${side} is shut until tapped, opens away from you and closes (${shut} ${opened} ${near.toFixed(2)} ${d.open})`);
+    const cross = () => { let s = { ...start, z }; for (let i = 0; i < 30; i++) s = dn.move(s, -nrm[0] * 0.05, -nrm[1] * 0.05); return (s.x - mid[0]) * nrm[0] + (s.y - mid[1]) * nrm[1]; }, me = { ...start, z }, run = () => { let near = 9; for (let i = 0; i < 150; i++) { D.swing(d, 1 / 60, me); const b = D.makeRoom([d], me, 1 / 60, dn.move); if (b) Object.assign(me, b); const t = [d.hinge[0] + Math.cos(d.angle + d.turn) * d.L, d.hinge[1] + Math.sin(d.angle + d.turn) * d.L]; for (let k = 0; k <= 10; k++) near = Math.min(near, Math.hypot(d.hinge[0] + (t[0] - d.hinge[0]) * k / 10 - me.x, d.hinge[1] + (t[1] - d.hinge[1]) * k / 10 - me.y)); } return near; };
+    run(); const shut = d.open === 0 && cross() > 0.15; D.toggle(d, me); const near = run(), opened = d.open === 1 && Math.sign(d.turn) === Math.sign(d.swing) && (d.outside || cross() < -0.15); D.toggle(d, me); run();
+    ok(shut && opened && near > 0.3 && d.open === 0, `new state: ${d.id} from side ${side} is shut until tapped, opens its one way without hitting you and closes (${shut} ${opened} ${near.toFixed(2)} ${d.open})`);
   }
   const { materials } = await import('../data/new/materials.js'); ok(G.chunks.every((c) => materials[c.mat]), 'new state: every surface has a finish');
   G.options.forEach((o, i) => ok(G.chunks.some((c) => c.opt === i + 1), `new state: option "${o.name}" has something to switch on and off`));

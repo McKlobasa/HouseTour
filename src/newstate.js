@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { materials } from '../data/new/materials.js';
 import { lights } from '../data/new/lights.js';
-import { buildSolids, pointInPoly, roomAt } from './house.js'; import { makeSurroundings } from './surroundings.js'; import { makeDoors, toggle, swing, closed } from './doors.js';
+import { buildSolids, pointInPoly, roomAt } from './house.js'; import { makeSurroundings } from './surroundings.js'; import { makeDoors, toggle, swing, closed, makeRoom } from './doors.js';
 
 // Film-like picture: soft highlights as in AgX, with the colour and contrast an eye would see in the room.
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `
@@ -104,7 +104,9 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
   // window glass
   const gm = new THREE.MeshStandardMaterial({ color: '#dfe9ea', roughness: 0.02, transparent: true, opacity: 0.07, depthWrite: false, envMapIntensity: 1.2 });
   const frosted = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.94 }); // privacy glass: lets light in, shows nothing
-  for (const g of info.glass) { const xs = g.poly.map((p) => p[0]), ys = g.poly.map((p) => p[1]), a = g.poly[0], b = g.poly[1], c = g.poly[2], L1 = Math.hypot(b[0] - a[0], b[1] - a[1]), L2 = Math.hypot(c[0] - b[0], c[1] - b[1]), [u, L] = L1 > L2 ? [[b[0] - a[0], b[1] - a[1]], L1] : [[c[0] - b[0], c[1] - b[1]], L2];
+  for (const g of info.glass) if (g.shape) { // the pane in the front door turns with it
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(g.shape.map((p) => new THREE.Vector2(...p)))), gm.clone()); m.material.side = THREE.DoubleSide; m.userData = { level: g.level, kind: '' }; doorGroups[g.door].add(m);
+  } else { const xs = g.poly.map((p) => p[0]), ys = g.poly.map((p) => p[1]), a = g.poly[0], b = g.poly[1], c = g.poly[2], L1 = Math.hypot(b[0] - a[0], b[1] - a[1]), L2 = Math.hypot(c[0] - b[0], c[1] - b[1]), [u, L] = L1 > L2 ? [[b[0] - a[0], b[1] - a[1]], L1] : [[c[0] - b[0], c[1] - b[1]], L2];
     const m = new THREE.Mesh(new THREE.BoxGeometry(L, g.z1 - g.z0, Math.min(L1, L2)), g.frost ? frosted : gm); m.position.set(xs.reduce((s, v) => s + v / 4, 0), (g.z0 + g.z1) / 2, -ys.reduce((s, v) => s + v / 4, 0)); m.rotation.y = Math.atan2(u[1], u[0]); m.userData = { level: g.level, kind: '' }; world.add(m); }
   // mirrors
   const outline = (m, dx = 0) => { const w = m.w / 2, h = m.h / 2, r = Math.min(m.round ?? 0, w * 0.98), s = new THREE.Shape(), X = (x) => x + dx; s.moveTo(X(-w + r), -h); s.lineTo(X(w - r), -h); if (r) s.absarc(X(w - r), -h + r, r, -Math.PI / 2, 0); s.lineTo(X(w), h - r); if (r) s.absarc(X(w - r), h - r, r, 0, Math.PI / 2); s.lineTo(X(-w + r), h); if (r) s.absarc(X(-w + r), h - r, r, Math.PI / 2, Math.PI); s.lineTo(X(-w), -h + r); if (r) s.absarc(X(-w + r), -h + r, r, Math.PI, Math.PI * 1.5); return s; };
@@ -202,7 +204,7 @@ export async function loadNew(renderer, H, touch, progress = () => {}) {
       (async () => { const T = mirrors[0]?.getRenderTarget(); if (!T) { mirrorsReady = true; return; } await pause(200); T.scissorTest = false; into(T, THREE.NoToneMapping, () => renderer.compile(scene, camera)); await wait(); await warm(T, THREE.NoToneMapping); mirrorsReady = true; })();
     },
     /** the door that was tapped, if any */
-    doorOf(hit) { return doors.find((d) => d.g === hit?.object.parent); }, toggle, closed: (me) => closed(doors, me),
+    doorOf(hit) { return doors.find((d) => d.g === hit?.object.parent); }, toggle, closed: (me) => closed(doors, me), stepBack: (me, dt, move) => makeRoom(doors, me, dt, move),
     nameOf(hit) { const u = hit.object.userData; if (!u.names) return ''; const n = info.names[u.names[hit.face.a]], m = materials[u.mat]?.name; return n && m ? `${n} · ${m}` : n || m || ''; },
   };
   progress(1); return api;

@@ -26,6 +26,8 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Framed prints on the stairs | `textures/print1.webp` to `print3.webp` (3 : 4) are stand-ins; positions: `stairPrints` in `items.js` |
 | Ideas with a switch of their own, all on at first | `items.js`: list `ideas`; the switches themselves are in `options` |
 | One wall in its own colour (olive behind the sofa) | `plan.js`: `paint`; the colour itself in `materials.js`, `olivepaint` |
+| Window frames: colour | `materials.js`: `parts.frame` and `pvc`. The edges around a window follow the wall around it by themselves |
+| Doors: which way they open, front door and its glass | `items.js`: list `doors` |
 | Skirting boards: height, finish, rooms | `plan.js`: `skirting` |
 | Privacy glass in a window | `plan.js`: `frosted: true` in `changeOpenings` |
 | Dishwasher, waste bins, wall sockets | `items.js`: `dishwasher`, `waste-bins`, `kitchen-sockets` |

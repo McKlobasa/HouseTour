@@ -59,16 +59,14 @@ export const plan = {
   // Skirting boards in the rooms listed. Tiled bathroom, brick walls and basement have none. skip: [floor, x0, y0, x1, y1], places without one
   skirting: { rooms: ['P1', 'P3', 'P5', 'P7', 'P8', 'N1', 'N2', 'N3', 'N4', 'N5'], height: 0.06, depth: 0.012, mat: 'lacquer', skip: [['P', 4.94, 5.4, 7.5, 7.43], ['N', 4.77, 5.42, 7.5, 7.52], ['N', -0.12, 4.68, 0, 7.45], ['N', -0.12, 7.34, 3.6, 7.45]] },
   floors: { P: 0, N: 2.645 }, ceilings: { P: 2.445, N: 5.066 },
-  // Single walls with their own finish (the rest follow `rooms` in materials.js).
+  // Single walls with their own finish (the rest follow `rooms` in materials.js). The inner edges around a window take the finish of the wall around it by themselves.
   paint: [
-    { level: 'P', on: ['P7', 'P5', 'reveal'], box: [7.05, 0.01, 8, 7.41], mat: 'brick' },
-    { level: 'N', on: ['N1', 'reveal'], box: [7.35, 5.44, 8, 7.41], mat: 'brick' },
+    { level: 'P', on: ['P7', 'P5'], box: [7.05, 0.01, 8, 7.41], mat: 'brick' },
+    { level: 'N', on: ['N1'], box: [7.35, 5.44, 8, 7.41], mat: 'brick' },
     { level: 'P', on: ['P3'], box: [4.6, 10.7, 7, 10.85], mat: 'greenpaint' },
-    { level: 'P', on: ['reveal'], box: [6.8, 11.4, 7.4, 12.6], mat: 'green' },
-    { level: 'N', on: ['reveal'], box: [7.3, 4.4, 7.9, 5.3], mat: 'burgundy' },
     // Living room: behind the sofa up to the slat divider, and the whole window wall. Pillar, beam and ceiling stay cream. cut: a longer wall is divided at the edge of the box
     { level: 'P', on: ['P7'], box: [0.02, -0.05, 3.26, 0.05], mat: 'olivepaint', cut: true },
-    { level: 'P', on: ['P7', 'reveal'], box: [-0.35, 0, 0.03, 3.836], mat: 'olivepaint' },
+    { level: 'P', on: ['P7'], box: [-0.35, 0, 0.03, 3.836], mat: 'olivepaint' },
   ],
 };
 
