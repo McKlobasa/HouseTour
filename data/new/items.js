@@ -220,13 +220,16 @@ const hallOpen = [
 const hang = (art, x, top, w, h, y, side, frame = 'walnut') => { const rim = art === 'tealpeak' ? 0.001 : 0.018 /* its own frame is in the picture */, at = (d0, d1) => (side > 0 ? [y + d0, y + d1] : [y - d1, y - d0]), part = (mat, e, d0, d1, o) => { const [p, q] = at(d0, d1); return box(mat, x - w / 2 - e, p, top - h - e, x + w / 2 + e, q, top + e, o); }; return [part(frame, rim, -0.008, 0.036, { bevel: 0.002 }), part(art, 0, 0.03, 0.04, { bevel: 0 })]; };
 /** framed print with a white mount: 30 x 40 cm, picture 19 x 25 cm */
 const print = (art, x, z, y) => [box('walnut', x - 0.15, y - 0.026, z - 0.2, x + 0.15, y + 0.008, z + 0.2, { bevel: 0.002 }), box('linenwhite', x - 0.136, y - 0.028, z - 0.186, x + 0.136, y - 0.02, z + 0.186, { bevel: 0 }), box(art, x - 0.095, y - 0.0295, z - 0.127, x + 0.095, y - 0.024, z + 0.127, { bevel: 0 })];
-// The paintings: [finish, name, width and height at the entrance, behind the sofa left of the frame, right of it]. Each can hang in all three places, see options.
-const art = [['cliffs', 'White cliffs', 0.85, 1.4, 0.79, 1.3, 0.66, 1.09], ['rustsea', 'Rust and navy sea', 1.05, 1.4, 0.975, 1.3, 0.72, 0.96], ['mountains', 'Blue mountains', 1.05, 1.4, 0.975, 1.3, 0.72, 0.96], ['redpeak', 'Red peak', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74],
-  ['tealpeak', 'Teal mountain', 1.2, 1.076, 1.15, 1.031, 0.78, 0.7], ['campfire', 'Campfire by the lake', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74], ['sunnypath', 'Sunny path', 1.15, 1.15, 1.1, 1.1, 0.74, 0.74]];
-const places = { entrance: { group: 'Painting at the entrance', part: 'Entrance hall', label: 'Painting', first: 'cliffs' }, sofa: { group: 'Painting behind the sofa, by the window', part: 'Living room', label: 'Painting by window', first: 'rustsea' }, sofatwo: { group: 'Painting behind the sofa, by the slats', part: 'Living room', label: 'Painting by slats', first: 'campfire' } };
-const paintings = art.flatMap(([m, name, w, h, w2, h2, w3, h3]) => [['entrance', 2.88, 2.15, w, h, 7.7305], ['sofa', 1.2, 2.28, w2, h2, -0.0095], ['sofatwo', 2.765, 1.63 + h3 / 2, w3, h3, -0.0095]].map(([place, x, top, pw, ph, y]) => ({ id: `painting-${place}-${m}`, option: place + m, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, x, top, pw, ph, y, 1) })));
+// The paintings: [finish, name, width and height at the entrance, behind the sofa]. Each can hang in both places, see options.
+const art = [['cliffs', 'White cliffs', 0.85, 1.4, 0.79, 1.3], ['rustsea', 'Rust and navy sea', 1.05, 1.4, 0.975, 1.3], ['mountains', 'Blue mountains', 1.05, 1.4, 0.975, 1.3], ['redpeak', 'Red peak', 1.15, 1.15, 1.1, 1.1],
+  ['tealpeak', 'Teal mountain', 1.2, 1.076, 1.15, 1.031], ['campfire', 'Campfire by the lake', 1.15, 1.15, 1.1, 1.1], ['sunnypath', 'Sunny path', 1.15, 1.15, 1.1, 1.1]];
+const places = { entrance: { group: 'Painting at the entrance', part: 'Entrance hall', label: 'Painting', first: 'cliffs' }, sofa: { group: 'Painting behind the sofa', part: 'Living room', label: 'Painting behind the sofa', first: 'rustsea' } };
+const paintings = art.flatMap(([m, name, w, h, w2, h2]) => [['entrance', 2.88, 2.15, w, h, 7.7305], ['sofa', 1.2, 2.28, w2, h2, -0.0095]].map(([place, x, top, pw, ph, y]) => ({ id: `painting-${place}-${m}`, option: place + m, name: `Painting: ${name.toLowerCase()}`, floor: 'P', solid: false, build: hang(m, x, top, pw, ph, y, 1) })));
 // Prints along the stairs, rising with the steps. Swap print1 to print3 in materials.js for photos.
 const stairPrints = { id: 'stair-prints', name: 'Framed prints', floor: 'P', solid: false, build: [5.1, 5.52, 5.94, 6.36, 5.31, 5.73, 6.15].flatMap((x, i) => print(`print${(i % 3) + 1}`, x, 1.68 + 0.84 * (x - 4.93) + (i > 3 ? 0.6 : 0), 7.3925 + (x - 4.9) * 0.0038)) };
+
+// shelves behind the sofa: heights of their upper faces. bookRow: books standing side by side from x0 to x1, backs to the room (+y)
+const SHELVES = [1.22, 1.62, 2.02], bookRow = (x0, x1, z, h) => { const out = [], mats = ['walnut', 'linenwhite', 'teal', 'burgundy', 'pot', 'rugblue', 'coral']; let x = x0, i = 0; while (x < x1 - 0.05) { const w = 0.022 + ((i * 7) % 5) * 0.006, t = h - ((i * 5) % 4) * 0.022; out.push(box(mats[(i * 3) % 7], x, 0.03, z, x + w - 0.0015, 0.19 - ((i * 3) % 4) * 0.006, z + t, { bevel: 0.002 })); x += w; i++; } return out; };
 
 // ---- ideas, each with its own switch
 const idea = (option, id, floor, name, build, o = {}) => ({ id: `${option}-${id}`, option, name, floor, build, ...o });
@@ -268,8 +271,6 @@ const ideas = [
   // wood stove
   idea('stoveguard', 'fence', 'P', 'Child guard', [...fence('black', [7.43, 2.93], [6.6, 2.93], 0.06, 0.75), ...fence('black', [6.6, 2.93], [6.6, 4.16], 0.06, 0.75), ...fence('black', [6.6, 4.16], [7.07, 4.16], 0.06, 0.75)]),
   // living room
-  idea('coffee', 'rug', 'P', 'Wool rug, 240 x 145', [box('rugsand', 0.6, 1.75, 0, 3.0, 3.2, 0.02, { bevel: 0.006 })], loose),
-  idea('coffee', 'table', 'P', 'Round coffee tables', [slab('walnut', disc(0.36, 48).map(([x, y]) => [1.62 + x, 2.55 + y]), 0.37, 0.4, { grain: 'x' }), ...[60, 180, 300].map((a) => { const c = Math.cos((a * Math.PI) / 180), q = Math.sin((a * Math.PI) / 180); return bar('black', [1.62 + 0.27 * c, 2.55 + 0.27 * q, 0.02], [1.62 + 0.22 * c, 2.55 + 0.22 * q, 0.37], 0.022); }), slab('walnut', disc(0.22, 40).map(([x, y]) => [2.15 + x, 2.72 + y]), 0.46, 0.485, { grain: 'x' }), cyl('black', 2.15, 2.72, 0.035, 0.46, 0.014), cyl('black', 2.15, 2.72, 0.02, 0.035, 0.15), cyl('pot', 1.55, 2.6, 0.4, 0.5, 0.075, 0.06)]),
   idea('sideboard', 'unit', 'P', 'Sideboard, 95 cm wide', [...cupboard('walnut', [3.37, 0.01, 0.16, 4.32, 0.4, 0.72], 'y+', 2), box('black', 3.42, 0.04, 0, 4.27, 0.34, 0.16, { bevel: 0 })]),
   idea('sideboard', 'things', 'P', 'Bowl and vase', [cyl('ceramic', 3.68, 0.2, 0.72, 0.79, 0.07, 0.13), cyl('vase', 4.06, 0.19, 0.72, 0.98, 0.06, 0.04)], loose),
   // hall and basement
@@ -299,7 +300,6 @@ export const options = [
   { id: 'books', place: 'Upper floor', idea: true, name: 'Low bookshelf in the upper hall', on: true, floor: 'N', shadow: [3.78, 5.55, 4.3, 7.25, 0.001] },
   { id: 'gates', place: 'Stairs and basement', idea: true, name: 'Child gates, basement handrail', on: true },
   { id: 'stoveguard', place: 'Living room', idea: true, name: 'Child guard around the wood stove', on: true },
-  { id: 'coffee', place: 'Living room', idea: true, name: 'Rug and coffee table', on: true, shadow: [0.5, 1.7, 3.2, 3.4, 0.001] },
   { id: 'sideboard', place: 'Living room', idea: true, name: 'Sideboard by the dining table', on: true, shadow: [3.33, 0.01, 4.4, 0.55, 0.001] },
   { id: 'mat', place: 'Entrance hall', idea: true, name: 'Doormat inside the front door', on: true },
   { id: 'laundryshelf', place: 'Stairs and basement', idea: true, name: 'Shelf above the washing machine', on: true },
@@ -307,10 +307,22 @@ export const options = [
 ];
 export const items = [
   // ---- living and dining room
-  { id: 'sofa', name: 'Modular sofa', floor: 'P', model: 'sofa', at: [1.79, 1.102, 0], grain: 'y' },
-  { id: 'cushions', name: 'Sofa cushions', floor: 'P', solid: false, build: [0.86, 1.79, 2.72].flatMap((x, i) => [pillow('olive', x, 0.53, 0.415, 0.84, 0.48, 0.20, 16, [-2, 1, 3][i]), pillow('olive', x + [0.02, -0.06, 0.04][i], 0.755, 0.412, 0.50, 0.30, 0.15, 24, [5, -7, 4][i])]) },
-  { id: 'sofa-ledge', name: 'Shelf behind the sofa', floor: 'P', build: cupboard('walnut', [0.03, 0, 0, 3.235, 0.345, 0.58], 'y+', 4) },
-  { id: 'slat-divider', name: 'Slat divider', floor: 'P', build: [0.09, 0.19, 0.29, 0.39].map((y) => box('walnut', 3.24, y, 0, 3.29, y + 0.05, 2.445, { grain: 'z' })) },
+  { id: 'sofa', name: 'Modular sofa, blue-green', floor: 'P', model: 'sofa', at: [1.79, 1.402, 0], grain: 'y', swap: { olive: 'teal' } },
+  { id: 'cushions', name: 'Sofa cushions', floor: 'P', solid: false, build: [0.86, 1.79, 2.72].flatMap((x, i) => [pillow('teal', x, 0.83, 0.415, 0.84, 0.48, 0.20, 16, [-2, 1, 3][i]), pillow('teal', x + [0.02, -0.06, 0.04][i], 1.055, 0.412, 0.50, 0.30, 0.15, 24, [5, -7, 4][i])]) },
+  // storage behind the sofa, 64 cm deep and 88 cm high: fixed shelf for drinks along the sofa, three lids behind it. The corner by the window is shallower, the curtain hangs there.
+  { id: 'sofa-ledge', name: 'Storage behind the sofa, opens from above', floor: 'P', build: [
+    box('gap', 0.305, 0.004, 0, 3.23, 0.64, 0.855, { bevel: 0 }), box('gap', 0.034, 0.004, 0, 0.305, 0.34, 0.855, { bevel: 0 }),
+    box('walnut', 0.03, 0.327, 0, 0.3, 0.345, 0.86, { grain: 'z' }), box('walnut', 0.3, 0.327, 0, 0.318, 0.645, 0.86, { grain: 'z' }), box('walnut', 3.217, 0, 0, 3.235, 0.645, 0.86, { grain: 'z' }), ...[0, 1, 2].map((i) => box('walnut', 0.318 + i * 0.9663 + 0.001, 0.627, 0, 0.318 + (i + 1) * 0.9663 - 0.001, 0.645, 0.86, { grain: 'z' })),
+    box('walnut', 0.03, 0, 0.86, 0.3, 0.345, 0.88, { grain: 'x' }), box('walnut', 0.3, 0.465, 0.86, 3.235, 0.645, 0.88, { grain: 'x' }), box('walnut', 0.302, 0, 0.86, 2.12, 0.058, 0.88, { grain: 'x' }), box('walnut', 2.29, 0, 0.86, 3.235, 0.058, 0.88, { grain: 'x' }), box('walnut', 2.102, 0.3, 0.86, 2.308, 0.463, 0.88, { grain: 'x' }),
+    ...[[0.302, 1.2], [1.203, 2.1], [2.31, 3.235]].flatMap(([a, b]) => [box('walnut', a, 0.061, 0.86, b, 0.462, 0.88, { grain: 'x' }), box('gap', (a + b) / 2 - 0.05, 0.437, 0.8795, (a + b) / 2 + 0.05, 0.455, 0.8805, { bevel: 0 })])] },
+  // shelves between the pillar and the slats, with a light strip under each
+  { id: 'sofa-shelves', name: 'Display shelves', floor: 'P', build: [box('walnut', 3.215, 0, 0.88, 3.235, 0.24, 2.05, { grain: 'z' }), ...SHELVES.map((z) => box('walnut', 2.29, 0, z - 0.03, 3.215, 0.24, z, { grain: 'x' }))] },
+  { id: 'sofa-shelf-things', name: 'Books and decor', floor: 'P', solid: false, build: [
+    ...bookRow(2.32, 2.74, SHELVES[0], 0.27), cyl('ceramic', 2.9, 0.12, SHELVES[0], SHELVES[0] + 0.07, 0.05, 0.1), cyl('brass', 3.1, 0.12, SHELVES[0], SHELVES[0] + 0.012, 0.045), cyl('brass', 3.1, 0.12, SHELVES[0] + 0.012, SHELVES[0] + 0.15, 0.009), cyl('linenwhite', 3.1, 0.12, SHELVES[0] + 0.15, SHELVES[0] + 0.27, 0.011),
+    box('walnut', 2.35, 0.03, SHELVES[1], 2.67, 0.05, SHELVES[1] + 0.32, { bevel: 0.002 }), box('campfire', 2.364, 0.048, SHELVES[1] + 0.014, 2.656, 0.053, SHELVES[1] + 0.306, { bevel: 0 }), cyl('pot', 2.74, 0.15, SHELVES[1], SHELVES[1] + 0.11, 0.045, 0.055), ...bookRow(2.86, 3.2, SHELVES[1], 0.25),
+    cyl('vase', 2.44, 0.12, SHELVES[2], SHELVES[2] + 0.14, 0.06, 0.075), cyl('vase', 2.44, 0.12, SHELVES[2] + 0.14, SHELVES[2] + 0.27, 0.075, 0.028), ...[['burgundy', 0.26], ['linenwhite', 0.24], ['rugblue', 0.2]].map(([m, w], i) => box(m, 2.72, 0.04, SHELVES[2] + i * 0.033, 2.72 + w, 0.21, SHELVES[2] + 0.031 + i * 0.033, { bevel: 0.002 })), ball('brassmatt', 2.83, 0.12, SHELVES[2] + 0.143, 0.044), cyl('ceramic', 3.1, 0.12, SHELVES[2], SHELVES[2] + 0.19, 0.05, 0.035)] },
+  washes('light-shelves', 'LED strips under the display shelves', 'P', SHELVES.map((z) => [[2.31, 0.215, z - 0.04], [3.2, 0.215, z - 0.04], 'y-', 0.4]), { ceiling: false }),
+  { id: 'slat-divider', name: 'Slat divider', floor: 'P', build: Array.from({ length: 8 }, (_, i) => box('walnut', 3.24, 0.09 + i * 0.1, 0, 3.29, 0.14 + i * 0.1, 2.445, { grain: 'z' })) },
   { id: 'beam', name: 'Ceiling beam', floor: 'P', build: [box('paint', 2.12, 0, 2.23, 2.29, 3.88, 2.46, { bevel: 0 }), box('paint', 2.12, 0, 0, 2.29, 0.31, 2.24, { bevel: 0 })] },
   { id: 'tv-cabinet', name: 'TV wall cabinet', floor: 'P', build: [slab('walnut', tvShape, 0.0, 0.41, { grain: 'h' }), slab('walnut', tvShape, 1.66, 2.446, { grain: 'z' }), box('walnut', 0.0, 3.82, 0.41, 3.78, 3.9, 1.66, { bevel: 0, grain: 'x' }), box('strip', 0.1, 3.795, 1.652, 3.7, 3.81, 1.66, { bevel: 0 })] },
   { id: 'tv', name: 'TV', floor: 'P', model: 'tv', at: [1.62, 3.68, 0.529] },
@@ -341,7 +353,7 @@ export const items = [
   { id: 'guitar', name: 'Resonator parlor guitar', floor: 'P', solid: false, build: resonator(6.18, 5.231, 1.2) },
   washes('light-brick', 'LED strip above the brick wall', 'P', [[[7.428, 0.03, 2.43], [7.379, 3.37, 2.43], 'down', 1.5], [[7.374, 3.66, 2.43], [7.37, 3.92, 2.43], 'down', 1.5], [[7.01, 3.97, 2.43], [7.01, 4.45, 2.43], 'down', 1.2], [[7.28, 4.5, 2.43], [7.27, 5.2, 2.43], 'down', 1.2]]),
   washes('light-curtain', 'LED strip above the curtains', 'P', [[[0.28, 0.38, 2.43], [0.28, 3.4, 2.43], 'down', 0.8]]),
-  washes('light-sofa', 'LED strip behind the sofa', 'P', [[[0.06, 0.035, 0.59], [2.1, 0.035, 0.59], 'up', 0.8], [[2.31, 0.035, 0.59], [3.2, 0.035, 0.59], 'up', 0.8]], { ceiling: false }),
+  washes('light-sofa', 'LED strip behind the sofa', 'P', [[[0.06, 0.035, 0.89], [2.1, 0.035, 0.89], 'up', 0.8], [[2.31, 0.035, 0.89], [3.2, 0.035, 0.89], 'up', 0.5]], { ceiling: false }),
   pictureLight('light-pictures', 4.69, 6.29, 0, 2.27, 1), pictureLight('light-piano', 5.17, 5.67, 5.228, 2.23, -1),
   sconce('lamp-tv-wall', 'P', 3.78, 4.0, 'x+'),
   // ---- kitchen

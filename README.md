@@ -21,6 +21,7 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 | Ideas to switch on and off in the tour (settings button, top right) | `items.js`: the list `options`, and `option: '<id>'` on each piece |
 | Basement: washer, dryer, heating, racks | `items.js`: pieces with `floor: 'K'` |
 | Entrance hall, three designs (pick one in the settings panel) | `items.js`: `hallCalm`, `hallSlim`, `hallOpen`; gap for shoes: `SHOES` |
+| Shelves behind the sofa: heights, books, decor | `items.js`: `SHELVES`, `sofa-shelves`, `sofa-shelf-things` |
 | Paintings at the entrance and behind the sofa (pick them in the settings panel) | `items.js`: list `art`, and `places` for what hangs there first; pictures in `textures/` |
 | Paintings by the table and above the piano | `items.js`: `pictures`, `picture-piano` |
 | Framed prints on the stairs | `textures/print1.webp` to `print3.webp` (3 : 4) are stand-ins; positions: `stairPrints` in `items.js` |
@@ -43,7 +44,7 @@ The light of the last run is kept in the temporary folder of the computer (`hous
 Examples in `items.js`:
 
 - move the sofa 30 cm east: add `move: [0.3, 0, 0]`
-- rust sofa: add `swap: { olive: 'rust' }`
+- rust sofa: add `swap: { olive: 'rust' }` instead of `'teal'`
 - take out the piano: add `hidden: true`
 
 If only names, doors or things you bump into change, the light is reused and the build takes seconds.

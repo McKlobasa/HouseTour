@@ -22,6 +22,7 @@ export const materials = {
   cherry: { name: 'Cherry, stained darker', map: 'cherry', color: '#6a544a', size: [0.9, 2.4], rough: 0.36, bump: 0.4, wood: true },
   // textiles
   olive: { name: 'Olive corduroy', map: 'cord', relief: 'cord_n', color: '#6f6b3c', size: [0.13, 0.13], rough: 1, bump: 0.9, sheen: '#a19c69' },
+  teal: { name: 'Blue-green woven fabric', map: 'linen', relief: 'linen_n', color: '#475e5c', size: [0.07, 0.07], rough: 1, bump: 0.9, sheen: '#86a09e' },
   rust: { name: 'Rust corduroy', map: 'cord', relief: 'cord_n', color: '#a9502c', size: [0.11, 0.11], rough: 1, bump: 0.9, sheen: '#e08d5c' },
   olivebed: { name: 'Olive linen', map: 'linen', relief: 'linen_n', color: '#6d6b46', size: [0.06, 0.06], rough: 1, bump: 0.6 },
   curtain: { name: 'Olive curtain', map: 'linen', relief: 'linen_n', color: '#504f37', size: [0.06, 0.06], rough: 1, bump: 0.6 },
